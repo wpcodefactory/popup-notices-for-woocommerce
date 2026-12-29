@@ -1,528 +1,903 @@
-#, fuzzy
+# Copyright (C) 2026 WPFactory
+# This file is distributed under the GPL-3.0.
 msgid ""
 msgstr ""
-"Project-Id-Version: Pop-up Notices for WooCommerce\n"
-"POT-Creation-Date: 2022-10-05 21:48-0300\n"
-"PO-Revision-Date: 2017-01-17 13:05-0200\n"
-"Last-Translator: \n"
-"Language-Team: \n"
-"Language: en\n"
+"Project-Id-Version: Popups for WooCommerce\n"
+"Report-Msgid-Bugs-To: https://wpfactory.com/\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"X-Generator: Poedit 2.1.1\n"
-"X-Poedit-Basepath: ..\n"
+"POT-Creation-Date: 2026-12-29T10:23:50+00:00\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Poedit-KeywordsList: __;_e;__ngettext:1,2;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;eschtml_e;esc_html_x:1,2c;esc_html_e\n"
-"X-Poedit-SearchPath-0: .\n"
-"X-Poedit-SearchPathExcluded-0: assets\n"
-"X-Poedit-SearchPathExcluded-1: tasks\n"
-"X-Poedit-SearchPathExcluded-2: vendor\n"
+"X-Domain: popup-notices-for-woocommerce\n"
 
-#: php/class-admin-settings.php:28
-msgid "Pop-up Notices"
+#: src/php/class-admin-settings.php:46
+#: src/php/class-admin-settings.php:170
+#: src/php/class-core.php:150
+msgid "Popups"
 msgstr ""
 
-#: php/class-admin-settings.php:109
+#: src/php/class-admin-settings.php:127
+#: src/php/class-admin-settings.php:162
 msgid "General"
 msgstr ""
 
-#: php/class-admin-settings.php:110
-msgid "Compatibility"
+#: src/php/class-admin-settings.php:128
+msgid "Added to cart"
 msgstr ""
 
-#: php/class-admin-settings.php:138
-msgid "Pop-up Notices General Options"
+#: src/php/class-admin-settings.php:129
+#: src/php/class-admin-settings.php:732
+msgid "Messages"
 msgstr ""
 
-#: php/class-admin-settings.php:148
-msgid "Enable Plugin"
+#: src/php/class-admin-settings.php:130
+msgid "Style and sound"
 msgstr ""
 
-#: php/class-admin-settings.php:149
-#, php-format
-msgid "Enable %s plugin"
+#: src/php/class-admin-settings.php:131
+#: src/php/class-admin-settings.php:804
+#: src/php/class-admin-settings.php:811
+msgid "Other plugins"
 msgstr ""
 
-#: php/class-admin-settings.php:149
-msgid "Pop-up Notices for WooCommerce"
+#: src/php/class-admin-settings.php:132
+msgid "Advanced"
 msgstr ""
 
-#: php/class-admin-settings.php:154
-msgid "Device types"
+#: src/php/class-admin-settings.php:171
+msgid "Show WooCommerce notices as popups"
 msgstr ""
 
-#: php/class-admin-settings.php:155
-msgid "Enable the plugin by device type."
+#: src/php/class-admin-settings.php:177
+msgid "Devices"
 msgstr ""
 
-#: php/class-admin-settings.php:156
-msgid "Leave it empty to load the plugin in all device types."
+#: src/php/class-admin-settings.php:178
+msgid "Leave empty to show popups on all devices."
 msgstr ""
 
-#: php/class-admin-settings.php:161
-msgid "Mobile"
+#: src/php/class-admin-settings.php:180
+msgid "Phones"
 msgstr ""
 
-#: php/class-admin-settings.php:162
-msgid "Desktop"
+#: src/php/class-admin-settings.php:180
+msgid "Computers and tablets"
 msgstr ""
 
-#: php/class-admin-settings.php:169
-msgid "AJAX pop-up"
+#: src/php/class-admin-settings.php:188
+msgid "Notices to show"
 msgstr ""
 
-#: php/class-admin-settings.php:170
-msgid "Display Pop-up notices from AJAX requests"
+#: src/php/class-admin-settings.php:190
+msgid "Choose which WooCommerce notices customers see as a popup."
 msgstr ""
 
-#: php/class-admin-settings.php:171
-msgid "Notices displayed without reloading the page."
+#: src/php/class-admin-settings.php:196
+#: src/php/class-admin-settings.php:252
+#: src/php/class-admin-settings.php:301
+#: src/php/class-admin-settings.php:656
+msgid "Errors"
 msgstr ""
 
-#: php/class-admin-settings.php:171
-msgid "e.g Error notices displayed on cart update or if something goes wrong in checkout."
+#: src/php/class-admin-settings.php:197
+msgid "Show error notices"
 msgstr ""
 
-#: php/class-admin-settings.php:177
-msgid "Close on click inside"
+#: src/php/class-admin-settings.php:198
+msgid "For example a missing checkout field."
 msgstr ""
 
-#: php/class-admin-settings.php:178
-msgid "Close popup if a button or a link is clicked inside the popup"
-msgstr ""
-
-#: php/class-admin-settings.php:184
-msgid "Prevent closing if clicking outside"
-msgstr ""
-
-#: php/class-admin-settings.php:185
-msgid "Prevent closing the popup when clicking on the overlay outside the popup"
-msgstr ""
-
-#: php/class-admin-settings.php:186
-#, php-format
-msgid "If it doesn't work, try to remove the %s attribute from the %s div from the %s option."
-msgstr ""
-
-#: php/class-admin-settings.php:186 php/class-admin-settings.php:485
-msgid "Modal template"
-msgstr ""
-
-#: php/class-admin-settings.php:193
-msgid "Prevent scrolling"
-msgstr ""
-
-#: php/class-admin-settings.php:194
-msgid "Prevent scrolling when WooCommerce displays notices"
-msgstr ""
-
-#: php/class-admin-settings.php:195
-msgid "Only works for AJAX notices."
-msgstr ""
-
-#: php/class-admin-settings.php:201
-msgid "Micromodal loading method"
-msgstr ""
-
-#: php/class-admin-settings.php:202
-msgid "How the micromodal library is going to be loaded."
-msgstr ""
-
-#: php/class-admin-settings.php:203
-msgid "Micromodal is the library responsible for the popups."
-msgstr ""
-
-#: php/class-admin-settings.php:206
-msgid "Externally from unpkg.com"
-msgstr ""
-
-#: php/class-admin-settings.php:207
-msgid "Locally"
-msgstr ""
-
-#: php/class-admin-settings.php:217 php/class-admin-settings.php:299
-msgid "Notice types"
-msgstr ""
-
-#: php/class-admin-settings.php:219
-msgid "Notice types that can be displayed on Pop-ups"
-msgstr ""
-
-#: php/class-admin-settings.php:225 php/class-admin-settings.php:226
-msgid "Enable error notices"
-msgstr ""
-
-#: php/class-admin-settings.php:232 php/class-admin-settings.php:233
-msgid "Enable success notices"
-msgstr ""
-
-#: php/class-admin-settings.php:239 php/class-admin-settings.php:240
-msgid "Enable info notices"
-msgstr ""
-
-#: php/class-admin-settings.php:250
-msgid "Notice hiding"
-msgstr ""
-
-#: php/class-admin-settings.php:252
-msgid "Hide default WooCommerce Notices."
-msgstr ""
-
-#: php/class-admin-settings.php:258 php/class-admin-settings.php:259
-msgid "Hide error notices"
-msgstr ""
-
-#: php/class-admin-settings.php:265 php/class-admin-settings.php:266
-msgid "Hide success notices"
-msgstr ""
-
-#: php/class-admin-settings.php:272 php/class-admin-settings.php:273
-msgid "Hide info notices"
-msgstr ""
-
-#: php/class-admin-settings.php:283
-msgid "Auto-close"
-msgstr ""
-
-#: php/class-admin-settings.php:286 php/class-admin-settings.php:293
-msgid "Auto-closes the popup after x seconds."
-msgstr ""
-
-#: php/class-admin-settings.php:292
-msgid "Auto-close time"
-msgstr ""
-
-#: php/class-admin-settings.php:294
-msgid "Leave it empty to disable auto-close."
-msgstr ""
-
-#: php/class-admin-settings.php:300
-msgid "Only pop-ups containing at least one of the selected notice types will auto-close."
-msgstr ""
-
-#: php/class-admin-settings.php:300
-msgid "If empty, the auto-close will work regardless of the notice type."
-msgstr ""
-
-#: php/class-admin-settings.php:305
-msgid "Error"
-msgstr ""
-
-#: php/class-admin-settings.php:306
+#: src/php/class-admin-settings.php:204
+#: src/php/class-admin-settings.php:260
+#: src/php/class-admin-settings.php:308
+#: src/php/class-admin-settings.php:378
+#: src/php/class-admin-settings.php:662
 msgid "Success"
 msgstr ""
 
-#: php/class-admin-settings.php:307
+#: src/php/class-admin-settings.php:205
+msgid "Show success notices"
+msgstr ""
+
+#: src/php/class-admin-settings.php:206
+msgid "For example \"Added to your cart\"."
+msgstr ""
+
+#: src/php/class-admin-settings.php:212
+#: src/php/class-admin-settings.php:268
+#: src/php/class-admin-settings.php:315
+#: src/php/class-admin-settings.php:378
+#: src/php/class-admin-settings.php:668
 msgid "Info"
 msgstr ""
 
-#: php/class-admin-settings.php:318
-msgid "Restrictive Loading"
+#: src/php/class-admin-settings.php:213
+msgid "Show info notices"
 msgstr ""
 
-#: php/class-admin-settings.php:321
-msgid "Load the plugin at some specific moment or place."
+#: src/php/class-admin-settings.php:214
+msgid "For example \"Have a coupon?\" at the checkout. It opens a popup on each visit to the checkout."
 msgstr ""
 
-#: php/class-admin-settings.php:325
-msgid "Page(s)"
+#: src/php/class-admin-settings.php:220
+#: src/php/class-admin-settings.php:734
+msgid "Without page reload"
 msgstr ""
 
-#: php/class-admin-settings.php:326
-msgid "Leave it empty to load the plugin in all pages"
+#: src/php/class-admin-settings.php:221
+msgid "Also show notices that appear without a page reload"
 msgstr ""
 
-#: php/class-admin-settings.php:336
-msgid "Conditional(s)"
+#: src/php/class-admin-settings.php:222
+msgid "For example when the cart is updated or an order cannot be placed."
 msgstr ""
 
-#: php/class-admin-settings.php:337
-msgid "Load the plugin if some specific condition is true, including WooCommerce conditions, like if current page is product page and so on"
+#: src/php/class-admin-settings.php:228
+msgid "Block themes and checkout"
 msgstr ""
 
-#: php/class-admin-settings.php:351 php/class-admin-settings.php:362
-msgid "AJAX add to cart notice"
+#: src/php/class-admin-settings.php:229
+msgid "Also show notices of block themes and of the Cart and Checkout blocks"
 msgstr ""
 
-#: php/class-admin-settings.php:354
-#, php-format
-msgid "By default, WooCommerce doesn't display the notice when a product has been <a href=\"%s\">added to cart via AJAX on archive pages</a>."
+#: src/php/class-admin-settings.php:237
+msgid "Popup or corner message"
 msgstr ""
 
-#: php/class-admin-settings.php:355
-msgid "Below are the options of how you can enable and setup it."
+#: src/php/class-admin-settings.php:239
+msgid "A corner message is a small message at the edge of the screen. Customers can keep shopping without closing it."
 msgstr ""
 
-#: php/class-admin-settings.php:363
-msgid "Display AJAX add to cart notice"
+#: src/php/class-admin-settings.php:245
+msgid "Show notices as"
 msgstr ""
 
-#: php/class-admin-settings.php:369
-msgid "Notices wrapper - Smart find"
+#: src/php/class-admin-settings.php:246
+#: src/php/class-admin-settings.php:254
+#: src/php/class-admin-settings.php:262
+#: src/php/class-admin-settings.php:270
+msgid "Popup"
 msgstr ""
 
-#: php/class-admin-settings.php:370
-msgid "Try to find the notices wrapper automatically"
+#: src/php/class-admin-settings.php:246
+#: src/php/class-admin-settings.php:254
+#: src/php/class-admin-settings.php:262
+#: src/php/class-admin-settings.php:270
+msgid "Corner message"
 msgstr ""
 
-#: php/class-admin-settings.php:371
-msgid "If it doesn't work, please disable it and use one of the options below."
+#: src/php/class-admin-settings.php:254
+#: src/php/class-admin-settings.php:262
+#: src/php/class-admin-settings.php:270
+msgid "Same as above"
 msgstr ""
 
-#: php/class-admin-settings.php:377
-msgid "Notices wrapper - Action hook"
+#: src/php/class-admin-settings.php:276
+msgid "Corner"
 msgstr ""
 
-#: php/class-admin-settings.php:378
-msgid "Add the notice wrapper manually using an action hook."
+#: src/php/class-admin-settings.php:277
+msgid "Bottom right"
 msgstr ""
 
-#: php/class-admin-settings.php:384
-msgid "Notices wrapper - Selector"
+#: src/php/class-admin-settings.php:277
+msgid "Bottom left"
 msgstr ""
 
-#: php/class-admin-settings.php:385
-msgid "Add the notice wrapper manually by specifying a DOM selector."
+#: src/php/class-admin-settings.php:277
+msgid "Top right"
 msgstr ""
 
-#: php/class-admin-settings.php:386
-#, php-format
-msgid "Probably %s would be a good guess."
+#: src/php/class-admin-settings.php:277
+msgid "Top left"
 msgstr ""
 
-#: php/class-admin-settings.php:396
-msgid "Ignore messages"
+#: src/php/class-admin-settings.php:283
+msgid "Hide corner messages after"
 msgstr ""
 
-#: php/class-admin-settings.php:398
-msgid "Messages or notices that will be ignored and will not be displayed inside the Pop-up."
+#: src/php/class-admin-settings.php:284
+msgid "Seconds. Use 0 to keep them until the customer closes them. Error messages always stay."
 msgstr ""
 
-#: php/class-admin-settings.php:402
-msgid "Search method"
+#: src/php/class-admin-settings.php:293
+msgid "Hide the normal notice"
 msgstr ""
 
-#: php/class-admin-settings.php:404
-msgid "The method used to check the message"
+#: src/php/class-admin-settings.php:295
+msgid "The normal notice on the page is hidden when its popup opens. If no popup opens, the notice stays visible, so customers never miss a message."
 msgstr ""
 
-#: php/class-admin-settings.php:405
-msgid "If you only need to check part of the message use \"Partial comparison\". Use \"Full comparison\" to check the whole message."
+#: src/php/class-admin-settings.php:302
+msgid "Hide error notices on the page"
 msgstr ""
 
-#: php/class-admin-settings.php:408
-msgid "Partial comparison"
+#: src/php/class-admin-settings.php:309
+msgid "Hide success notices on the page"
 msgstr ""
 
-#: php/class-admin-settings.php:409
-msgid "Full comparison"
+#: src/php/class-admin-settings.php:316
+msgid "Hide info notices on the page"
 msgstr ""
 
-#: php/class-admin-settings.php:410
-msgid "Regular expression"
+#: src/php/class-admin-settings.php:324
+msgid "Closing the popup"
 msgstr ""
 
-#: php/class-admin-settings.php:420
+#: src/php/class-admin-settings.php:332
+msgid "Links and buttons"
+msgstr ""
+
+#: src/php/class-admin-settings.php:333
+msgid "Close the popup when a link or button in it is clicked"
+msgstr ""
+
+#: src/php/class-admin-settings.php:339
+msgid "Click outside"
+msgstr ""
+
+#: src/php/class-admin-settings.php:340
+msgid "Keep the popup open when the customer clicks next to it"
+msgstr ""
+
+#. translators: %1$s: HTML attribute, %2$s: CSS class, %3$s: option name.
+#: src/php/class-admin-settings.php:343
+msgid "If it still closes, remove %1$s from the %2$s element in the \"%3$s\" option."
+msgstr ""
+
+#: src/php/class-admin-settings.php:346
+#: src/php/class-admin-settings.php:585
+msgid "Popup HTML"
+msgstr ""
+
+#: src/php/class-admin-settings.php:355
+msgid "Close by itself"
+msgstr ""
+
+#: src/php/class-admin-settings.php:358
+msgid "The popup closes after some seconds."
+msgstr ""
+
+#: src/php/class-admin-settings.php:364
+msgid "Close after"
+msgstr ""
+
+#: src/php/class-admin-settings.php:366
+msgid "Seconds. Leave empty to keep the popup open."
+msgstr ""
+
+#: src/php/class-admin-settings.php:373
+msgid "Only for"
+msgstr ""
+
+#: src/php/class-admin-settings.php:375
+msgid "Only popups with one of these notices close by themselves. Leave empty for all."
+msgstr ""
+
+#: src/php/class-admin-settings.php:376
+msgid "Tip: leave errors out, so customers have time to read them."
+msgstr ""
+
+#: src/php/class-admin-settings.php:378
+msgid "Error"
+msgstr ""
+
+#: src/php/class-admin-settings.php:386
+#: src/php/class-admin-settings.php:395
+msgid "Added to cart popup"
+msgstr ""
+
+#: src/php/class-admin-settings.php:389
+msgid "Shows the product with its photo, the next steps and more products after a customer adds something to the cart."
+msgstr ""
+
+#: src/php/class-admin-settings.php:397
+msgid "Show the product in the popup"
+msgstr ""
+
+#: src/php/class-admin-settings.php:398
+msgid "Works with and without page reload, and with block themes."
+msgstr ""
+
+#: src/php/class-admin-settings.php:404
+msgid "Title"
+msgstr ""
+
+#: src/php/class-admin-settings.php:406
+msgid "Leave empty for \"Added to your cart\"."
+msgstr ""
+
+#: src/php/class-admin-settings.php:412
+#: src/php/class-admin-settings.php:421
+msgid "Product"
+msgstr ""
+
+#: src/php/class-admin-settings.php:414
+msgid "Photo"
+msgstr ""
+
+#: src/php/class-admin-settings.php:423
+msgid "Quantity and price"
+msgstr ""
+
+#: src/php/class-admin-settings.php:430
+#: src/php/class-admin-settings.php:439
+#: src/php/class-admin-settings.php:448
+msgid "Buttons"
+msgstr ""
+
+#: src/php/class-admin-settings.php:432
+msgid "View cart"
+msgstr ""
+
+#: src/php/class-admin-settings.php:441
+msgid "Checkout"
+msgstr ""
+
+#: src/php/class-admin-settings.php:450
+msgid "Continue shopping"
+msgstr ""
+
+#: src/php/class-admin-settings.php:457
+msgid "Suggested products"
+msgstr ""
+
+#: src/php/class-admin-settings.php:459
+msgid "Cross-sells are set on the \"Linked Products\" tab of each product."
+msgstr ""
+
+#: src/php/class-admin-settings.php:460
+msgid "Do not show"
+msgstr ""
+
+#: src/php/class-admin-settings.php:460
+msgid "Cross-sells"
+msgstr ""
+
+#: src/php/class-admin-settings.php:460
+msgid "Related products"
+msgstr ""
+
+#: src/php/class-admin-settings.php:460
+msgid "Cross-sells first, then related products"
+msgstr ""
+
+#: src/php/class-admin-settings.php:466
+msgid "Number of products"
+msgstr ""
+
+#: src/php/class-admin-settings.php:476
+msgid "Add to cart on shop pages"
+msgstr ""
+
+#. translators: %s: link to the WooCommerce products settings page.
+#: src/php/class-admin-settings.php:481
+msgid "WooCommerce shows no notice when a product is <a href=\"%s\">added to the cart from a shop page without a reload</a>. Turn the notice on here."
+msgstr ""
+
+#: src/php/class-admin-settings.php:489
+msgid "Notice"
+msgstr ""
+
+#: src/php/class-admin-settings.php:491
+msgid "Show a notice after adding to the cart from a shop page"
+msgstr ""
+
+#: src/php/class-admin-settings.php:497
+msgid "Place of the notice"
+msgstr ""
+
+#: src/php/class-admin-settings.php:499
+msgid "Find the place automatically"
+msgstr ""
+
+#: src/php/class-admin-settings.php:500
+msgid "If it does not work, turn it off and use one of the options below."
+msgstr ""
+
+#: src/php/class-admin-settings.php:506
+msgid "Action hook"
+msgstr ""
+
+#: src/php/class-admin-settings.php:508
+msgid "Add the place with an action hook of your theme."
+msgstr ""
+
+#: src/php/class-admin-settings.php:514
+msgid "CSS selector"
+msgstr ""
+
+#: src/php/class-admin-settings.php:516
+msgid "Add the place with a CSS selector."
+msgstr ""
+
+#. translators: %s: CSS selector.
+#: src/php/class-admin-settings.php:519
+msgid "Try %s first."
+msgstr ""
+
+#: src/php/class-admin-settings.php:529
 msgid "Ignored messages"
 msgstr ""
 
-#: php/class-admin-settings.php:421
-msgid "\"Full comparison\" search method requires to add the message here exactly as it is originally, including the HTML"
+#: src/php/class-admin-settings.php:531
+msgid "These messages never open a popup. They stay on the page as normal notices."
 msgstr ""
 
-#: php/class-admin-settings.php:422
-msgid "Add multiple messages on pro version. Leave it empty to disable."
+#: src/php/class-admin-settings.php:537
+msgid "Compare"
 msgstr ""
 
-#: php/class-admin-settings.php:436
+#: src/php/class-admin-settings.php:538
+msgid "Part of the message"
+msgstr ""
+
+#: src/php/class-admin-settings.php:538
+msgid "The full message"
+msgstr ""
+
+#: src/php/class-admin-settings.php:538
+msgid "Regular expression"
+msgstr ""
+
+#: src/php/class-admin-settings.php:544
+msgid "Messages to ignore"
+msgstr ""
+
+#: src/php/class-admin-settings.php:545
+msgid "For \"The full message\", add it exactly as it is, with its HTML."
+msgstr ""
+
+#: src/php/class-admin-settings.php:546
+msgid "Add multiple messages on pro version."
+msgstr ""
+
+#: src/php/class-admin-settings.php:546
+msgid "Leave it empty to ignore nothing."
+msgstr ""
+
+#: src/php/class-admin-settings.php:555
 msgid "Regular expression flags"
 msgstr ""
 
-#: php/class-admin-settings.php:438
-msgid "Flags used on Regular Expression"
+#: src/php/class-admin-settings.php:556
+msgid "Only for \"Regular expression\"."
 msgstr ""
 
-#: php/class-admin-settings.php:439
-msgid "Requires Regular expression search method"
+#: src/php/class-admin-settings.php:564
+msgid "Style"
 msgstr ""
 
-#: php/class-admin-settings.php:450
-msgid "Custom style"
+#: src/php/class-admin-settings.php:567
+msgid "Colors, sizes, icons and close buttons of the popup."
 msgstr ""
 
-#: php/class-admin-settings.php:453
-msgid "Style the pop-up using the Customizer."
+#: src/php/class-admin-settings.php:573
+msgid "Own style"
 msgstr ""
 
-#: php/class-admin-settings.php:461
-msgid "Enable custom style"
+#. translators: %s: link to the Customizer.
+#: src/php/class-admin-settings.php:577
+msgid "Use the style set in the <a href=\"%s\">Customizer</a>"
 msgstr ""
 
-#: php/class-admin-settings.php:462
-#, php-format
-msgid "Enable pop-up custom style using the <a href=\"%s\">Customizer</a>"
+#: src/php/class-admin-settings.php:587
+msgid "The HTML of the popup. For developers."
 msgstr ""
 
-#: php/class-admin-settings.php:469
-msgid "Use Font Awesome"
+#: src/php/class-admin-settings.php:596
+#: src/php/class-admin-settings.php:605
+msgid "Sound"
 msgstr ""
 
-#: php/class-admin-settings.php:470
-msgid "Check if you want to choose icons from FontAwesome"
+#: src/php/class-admin-settings.php:599
+msgid "Play a sound when the popup opens or closes."
 msgstr ""
 
-#: php/class-admin-settings.php:477
-msgid "Font Awesome URL"
+#: src/php/class-admin-settings.php:607
+msgid "Play sounds"
 msgstr ""
 
-#: php/class-admin-settings.php:478
-msgid "Leave it empty if you are already using Font Awesome from somewhere else and do not want to load it twice"
+#: src/php/class-admin-settings.php:613
+msgid "When it opens"
 msgstr ""
 
-#: php/class-admin-settings.php:486
-msgid "HTML template reponsible for displaying the modal"
+#: src/php/class-admin-settings.php:615
+#: src/php/class-admin-settings.php:623
+msgid "Address of the sound file."
 msgstr ""
 
-#: php/class-admin-settings.php:497
-msgid "Cookies"
+#: src/php/class-admin-settings.php:621
+msgid "When it closes"
 msgstr ""
 
-#: php/class-admin-settings.php:500
-msgid "Notices will be kept in Browser's cookies trying to prevent duplicated messages from being displayed repeatedly inside popups."
+#: src/php/class-admin-settings.php:631
+msgid "Icons"
 msgstr ""
 
-#: php/class-admin-settings.php:507 php/class-admin-settings.php:549
-msgid "Enable"
+#: src/php/class-admin-settings.php:633
+msgid "Font Awesome is an icon set. Turn it on if you use its icons and your theme does not load it already."
 msgstr ""
 
-#: php/class-admin-settings.php:508
-msgid "Save messages in Browser's Cookies"
+#: src/php/class-admin-settings.php:639
+msgid "Font Awesome"
 msgstr ""
 
-#: php/class-admin-settings.php:515
-msgid "Expiration time"
+#: src/php/class-admin-settings.php:640
+msgid "Load Font Awesome"
 msgstr ""
 
-#: php/class-admin-settings.php:516
-msgid "Time in Hours messages will be kept in Cookies"
+#: src/php/class-admin-settings.php:648
+msgid "Notices of other plugins"
 msgstr ""
 
-#: php/class-admin-settings.php:526
-msgid "Message origin"
+#: src/php/class-admin-settings.php:650
+msgid "Show notices of other plugins and themes as popups too. Add their CSS selectors, with a comma between them. For example: .my-plugin-notice"
 msgstr ""
 
-#: php/class-admin-settings.php:527
-msgid "Type of messages that will be kept on Cookies, static or dynamic, i.e created on ajax"
+#: src/php/class-admin-settings.php:676
+msgid "Where popups work"
 msgstr ""
 
-#: php/class-admin-settings.php:529
-msgid "Static"
+#: src/php/class-admin-settings.php:679
+msgid "Use popups on some pages only. Leave both empty for the whole shop."
 msgstr ""
 
-#: php/class-admin-settings.php:530
-msgid "Dynamic"
+#: src/php/class-admin-settings.php:685
+msgid "Pages"
 msgstr ""
 
-#: php/class-admin-settings.php:531
+#: src/php/class-admin-settings.php:694
+msgid "Types of page"
+msgstr ""
+
+#: src/php/class-admin-settings.php:696
+msgid "For example all product pages."
+msgstr ""
+
+#: src/php/class-admin-settings.php:706
+#: src/php/class-admin-settings.php:715
+msgid "Repeated messages"
+msgstr ""
+
+#: src/php/class-admin-settings.php:709
+msgid "Remembers messages in a cookie, so the same popup does not open again and again."
+msgstr ""
+
+#: src/php/class-admin-settings.php:717
+msgid "Do not repeat a popup with the same message"
+msgstr ""
+
+#: src/php/class-admin-settings.php:723
+msgid "Hours"
+msgstr ""
+
+#: src/php/class-admin-settings.php:725
+msgid "For how long a message is remembered."
+msgstr ""
+
+#: src/php/class-admin-settings.php:734
+msgid "From a page load"
+msgstr ""
+
+#: src/php/class-admin-settings.php:734
 msgid "All"
 msgstr ""
 
-#: php/class-admin-settings.php:542
-msgid "Audio"
+#: src/php/class-admin-settings.php:742
+#: src/php/class-admin-settings.php:751
+msgid "Scrolling"
 msgstr ""
 
-#: php/class-admin-settings.php:545
-msgid "Play sounds."
+#: src/php/class-admin-settings.php:753
+msgid "Do not scroll to the notice on the page"
 msgstr ""
 
-#: php/class-admin-settings.php:552
-msgid "Enable audio"
+#: src/php/class-admin-settings.php:754
+msgid "For notices in the cart and at the checkout that appear without a page reload."
 msgstr ""
 
-#: php/class-admin-settings.php:560
-msgid "Opening"
+#: src/php/class-admin-settings.php:814
+msgid "Use the options below"
 msgstr ""
 
-#: php/class-admin-settings.php:561
-msgid "Sound URL when Pop-up opens"
-msgstr ""
-
-#: php/class-admin-settings.php:568
-msgid "Closing"
-msgstr ""
-
-#: php/class-admin-settings.php:569
-msgid "Sound URL when Pop-up closes"
-msgstr ""
-
-#: php/class-admin-settings.php:582
-msgid "Compatibility options"
-msgstr ""
-
-#: php/class-admin-settings.php:589
-msgid "Compatibility section"
-msgstr ""
-
-#: php/class-admin-settings.php:592
-msgid "Enable compatibility section"
-msgstr ""
-
-#: php/class-admin-settings.php:601 php/class-admin-settings.php:602
+#. translators: %s: plugin name.
+#: src/php/class-admin-settings.php:823
+#: src/php/class-admin-settings.php:827
 msgid "JetWooBuilder For Elementor"
 msgstr ""
 
-#: php/class-admin-settings.php:602 php/class-admin-settings.php:620
-#, php-format
-msgid "Compatibility with %s plugin."
+#. translators: %s: plugin name.
+#: src/php/class-admin-settings.php:826
+#: src/php/class-admin-settings.php:849
+msgid "Options for the %s plugin."
 msgstr ""
 
-#: php/class-admin-settings.php:607
+#: src/php/class-admin-settings.php:833
 msgid "AJAX add to cart"
 msgstr ""
 
-#: php/class-admin-settings.php:609
-msgid "Detect AJAX add to cart"
+#: src/php/class-admin-settings.php:836
+msgid "Show the notice when a product is added without a page reload"
 msgstr ""
 
-#: php/class-admin-settings.php:610
-msgid "Useful for the \"AJAX add to cart notice\" option."
+#: src/php/class-admin-settings.php:837
+msgid "Needs the notice of \"Add to cart on shop pages\" on the \"Added to cart\" tab."
 msgstr ""
 
-#: php/class-admin-settings.php:619 php/class-admin-settings.php:620
+#. translators: %s: plugin name.
+#: src/php/class-admin-settings.php:846
+#: src/php/class-admin-settings.php:850
 msgid "YITH WooCommerce Points and Rewards"
 msgstr ""
 
-#: php/class-admin-settings.php:625
+#: src/php/class-admin-settings.php:856
 msgid "Discount"
 msgstr ""
 
-#: php/class-admin-settings.php:627
-msgid "Allow the discount to be applied inside the pop-up."
+#: src/php/class-admin-settings.php:859
+msgid "Let customers use their points in the popup"
 msgstr ""
 
-#: php/class-core.php:255
-#, php-format
+#: src/php/class-admin-settings.php:871
+#: src/php/class-admin-settings.php:881
+msgid "Change messages"
+msgstr ""
+
+#: src/php/class-admin-settings.php:874
+msgid "Change WooCommerce messages, add content before or after them, or remove them."
+msgstr ""
+
+#: src/php/class-admin-settings.php:882
+msgid "Use the changed messages below"
+msgstr ""
+
+#: src/php/class-admin-settings.php:889
+msgid "Added content"
+msgstr ""
+
+#: src/php/class-admin-settings.php:890
+msgid "Show added content only in the popup, not in the notice on the page"
+msgstr ""
+
+#: src/php/class-admin-settings.php:897
+msgid "Shortcodes"
+msgstr ""
+
+#: src/php/class-admin-settings.php:898
+msgid "Run shortcodes in new messages and added content"
+msgstr ""
+
+#: src/php/class-admin-settings.php:906
+msgid "Allow Shortcodes"
+msgstr ""
+
+#: src/php/class-admin-settings.php:907
+msgid "Run shortcodes in original messages"
+msgstr ""
+
+#. translators: %1$s: shortcode name, %2$s: shortcode usage example.
+#: src/php/class-admin-settings.php:910
+msgid "The %1$s shortcode finds messages with changing parts, like a product name. For example: %2$s."
+msgstr ""
+
+#: src/php/class-admin-settings.php:921
+msgid "Translated texts"
+msgstr ""
+
+#: src/php/class-admin-settings.php:922
+msgid "Also look for the message in translated texts"
+msgstr ""
+
+#: src/php/class-admin-settings.php:923
+msgid "Turn it on only if a message does not change without it. It is slower and does not allow HTML."
+msgstr ""
+
+#: src/php/class-admin-settings.php:930
+msgid "HTML tag"
+msgstr ""
+
+#: src/php/class-admin-settings.php:931
+msgid "The HTML tag around added content."
+msgstr ""
+
+#: src/php/class-admin-settings.php:938
+msgid "Number of messages"
+msgstr ""
+
+#: src/php/class-admin-settings.php:939
+msgid "Save to see the fields of each message."
+msgstr ""
+
+#: src/php/class-admin-settings.php:949
+msgid "Variables"
+msgstr ""
+
+#: src/php/class-admin-settings.php:952
+msgid "Use these in the new message or in added content. The product variables work only in messages about a product."
+msgstr ""
+
+#: src/php/class-admin-settings.php:961
+msgid "Examples"
+msgstr ""
+
+#: src/php/class-admin-settings.php:964
+msgid "Examples for the original message:"
+msgstr ""
+
+#. translators: %1$s: shortcode name, %2$s: message title, %3$s: example message.
+#: src/php/class-admin-settings.php:968
+#: src/php/class-admin-settings.php:978
+msgid "%1$s finds the \"%2$s\" message (%3$s)"
+msgstr ""
+
+#: src/php/class-admin-settings.php:970
+msgid "Add to cart"
+msgstr ""
+
+#: src/php/class-admin-settings.php:980
+msgid "Cannot add another"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1096
+msgid "Popups for WooCommerce"
+msgstr ""
+
+#. translators: %s: Version number.
+#: src/php/class-admin-settings.php:1100
+msgid "Version %s"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1105
+msgid "See an example"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1106
+msgid "Documentation"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1107
+msgid "Support"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1110
+msgid "Settings sections"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1192
+msgid "You will need Popups for WooCommerce Pro for this option."
+msgstr ""
+
+#: src/php/class-admin-settings.php:1192
+msgid "Pro"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1211
+msgid "Unlock with Pro"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1224
+msgid "Added to cart popup with photo, buttons and suggested products"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1225
+msgid "Popup for errors, corner message for the rest"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1226
+msgid "Change, extend or remove any message"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1227
+msgid "Your own colors, sizes and icons"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1228
+msgid "Close popups after some seconds"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1229
+msgid "Popups on chosen pages only"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1230
+msgid "Sounds when a popup opens or closes"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1232
+msgid "Do more with Pro"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1234
+msgid "Get the Pro version"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1265
+msgid "Product ID"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1266
+msgid "Product name"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1267
+msgid "Address of the cart"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1268
+msgid "Address of My account"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1269
+msgid "Address of the shop"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1270
+msgid "Address of the checkout"
+msgstr ""
+
+#: src/php/class-admin-settings.php:1271
+msgid "Address of the terms page"
+msgstr ""
+
+#. Plugin Name of the plugin
+#: popup-notices-for-woocommerce.php
+msgid "Popups for WooCommerce: Add to Cart, Checkout & More"
+msgstr ""
+
+#. translators: %s: link to the premium version page.
+#: src/php/class-core.php:362
 msgid "The <a target='_blank' href='%s'>Premium</a> version will unlock a textarea field adding possibility for multiple values"
 msgstr ""
 
-#: php/class-core.php:260
-#, php-format
+#. translators: %s: link to the premium version page.
+#: src/php/class-core.php:371
 msgid "Disabled options can be unlocked using the <a href=\"%s\" target=\"_blank\">Pro version</a>"
 msgstr ""
 
-#: php/class-core.php:352
+#: src/php/class-core.php:415
+msgid "Settings"
+msgstr ""
+
+#: src/php/class-core.php:419
 msgid "Unlock All"
 msgstr ""
 
-#: php/class-notices.php:39
-msgid "Pop-up Notices for WooCommerce Pro"
+#: src/php/class-core.php:559
+#: src/php/class-template.php:34
+msgid "Close"
 msgstr ""
 
-#: php/class-notices.php:41
-msgid "Disabled options can be unlocked using <a href=\"%pro_version_url%\" target=\"_blank\"><strong>%pro_version_title%</strong></a>"
+#: src/php/class-core.php:560
+#: src/php/class-template.php:56
+msgid "Shop messages"
 msgstr ""
 
-#: php/class-notices.php:42
-msgid "Upgrade to Pro version"
+#: src/php/class-core.php:561
+msgid "This is a success message."
 msgstr ""
+
+#: src/php/class-core.php:562
+msgid "This is an error message."
+msgstr ""
+
+#: src/php/class-core.php:563
+msgid "This is an info message."
+msgstr ""
+
+#: src/php/class-core.php:564
+msgid "Messages can also have <a href=\"#\">links</a>."
+msgstr ""
+
+#. Description of the plugin
+#: popup-notices-for-woocommerce.php
+msgid "Turn your WooCommerce Notices into Popups"
+msgstr ""
+
+#. Author of the plugin
+#: popup-notices-for-woocommerce.php
+msgid "WPFactory"
+msgstr ""
+

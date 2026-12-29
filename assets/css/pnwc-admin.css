@@ -1,0 +1,525 @@
+/**
+ * Popups for WooCommerce - Admin CSS
+ *
+ * Loaded on the plugin's own pages only.
+ *
+ * @version 2.0.0
+ * @since   2.0.0
+ *
+ * @author WPFactory
+ */
+
+.pnwc-admin {
+	--pnwc-admin-accent: var(--wp-admin-theme-color, #2271b1);
+	--pnwc-admin-line: #e0e0e0;
+	clear: both;
+	max-width: 1000px;
+	padding-top: 12px;
+}
+
+/* The bar at the top: as wide as the page, right under the admin bar. */
+.pnwc-admin-header {
+	padding: 14px 22px;
+	border-bottom: 1px solid #e0e0e0;
+	background: #fff;
+}
+
+.pnwc-admin-header__top {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+}
+
+.pnwc-admin-header__top img {
+	flex: none;
+	width: 40px;
+	height: 40px;
+}
+
+.pnwc-admin-header__name {
+	flex: 1;
+	min-width: 0;
+}
+
+.pnwc-admin-header__name h1 {
+	margin: 0;
+	padding: 0;
+	color: #1d2327;
+	font-size: 16px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+.pnwc-admin-header__name span {
+	display: block;
+	color: #646970;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.pnwc-admin-header__links {
+	display: flex;
+	flex: none;
+	gap: 20px;
+}
+
+.pnwc-admin-header__links a {
+	text-decoration: none;
+}
+
+.pnwc-admin-header__links a:hover {
+	text-decoration: underline;
+}
+
+/* The settings sections. */
+.pnwc-admin-header.has-tabs {
+	padding-bottom: 0;
+}
+
+.pnwc-admin-header__tabs {
+	display: flex;
+	flex-wrap: wrap;
+	column-gap: 22px;
+	margin-top: 8px;
+}
+
+.pnwc-admin-header__tabs a {
+	margin-bottom: -1px;
+	padding: 9px 0;
+	border-bottom: 3px solid transparent;
+	color: #50575e;
+	font-size: 13px;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
+.pnwc-admin-header__tabs a:hover {
+	color: var(--wp-admin-theme-color, #2271b1);
+}
+
+.pnwc-admin-header__tabs a.current {
+	border-color: var(--wp-admin-theme-color, #2271b1);
+	color: #1d2327;
+	font-weight: 600;
+}
+
+/* Cards. */
+.pnwc-admin-card {
+	box-sizing: border-box;
+	margin: 0 0 20px;
+	border: 1px solid var(--pnwc-admin-line);
+	border-radius: 8px;
+	background: #fff;
+}
+
+.pnwc-admin-card > h2 {
+	margin: 0;
+	padding: 16px 24px;
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.pnwc-admin-card > div[id$="-description"] {
+	margin-top: -10px;
+	padding: 0 24px 16px;
+	color: #50575e;
+}
+
+.pnwc-admin-card > div[id$="-description"] > p {
+	max-width: 760px;
+	margin: 0 0 6px;
+}
+
+.pnwc-admin-card > div[id$="-description"] pre {
+	overflow-x: auto;
+}
+
+.pnwc-admin-card .form-table {
+	table-layout: fixed;
+	width: 100%;
+	margin: 0;
+	border-top: 1px solid var(--pnwc-admin-line);
+}
+
+.pnwc-admin-card .form-table:not(:has(tr)) {
+	display: none;
+}
+
+.pnwc-admin-card .form-table th {
+	width: 220px;
+	padding: 18px 16px 18px 24px;
+	font-weight: 500;
+}
+
+.pnwc-admin-card .form-table td.forminp {
+	padding: 14px 24px 14px 0;
+}
+
+.pnwc-admin-card .form-table tr + tr > * {
+	border-top: 1px solid #f0f0f0;
+}
+
+.pnwc-admin-card .form-table p.description {
+	margin: 6px 0 0;
+	font-size: 13px;
+}
+
+.pnwc-admin-card .form-table input[type="text"],
+.pnwc-admin-card .form-table textarea {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: none;
+}
+
+.pnwc-admin-card .form-table fieldset {
+	margin: 0;
+	padding: 0;
+}
+
+.pnwc-admin-card .form-table fieldset + fieldset {
+	margin-top: 4px;
+}
+
+.pnwc-admin-card .form-table fieldset label {
+	margin: 0 !important;
+}
+
+/* Yes or no. It is WooCommerce's own checkbox. */
+.pnwc-admin td.forminp-checkbox input[type="checkbox"] {
+	position: relative;
+	box-sizing: border-box;
+	width: 36px;
+	min-width: 36px;
+	height: 20px;
+	margin: 4px 6px 4px 0;
+	border: 1px solid #757575;
+	border-radius: 10px;
+	background: #fff;
+	box-shadow: none;
+	vertical-align: middle;
+	transition: background-color 0.15s, border-color 0.15s;
+}
+
+.pnwc-admin td.forminp-checkbox input[type="checkbox"]::before {
+	content: "";
+	position: absolute;
+	top: 3px;
+	left: 3px;
+	float: none;
+	width: 12px;
+	height: 12px;
+	margin: 0;
+	border-radius: 50%;
+	background: #757575;
+	transition: transform 0.15s;
+}
+
+.pnwc-admin td.forminp-checkbox input[type="checkbox"]:checked {
+	border-color: var(--pnwc-admin-accent);
+	background: var(--pnwc-admin-accent);
+}
+
+.pnwc-admin td.forminp-checkbox input[type="checkbox"]:checked::before {
+	background: #fff;
+	transform: translateX(16px);
+}
+
+.rtl .pnwc-admin td.forminp-checkbox input[type="checkbox"] {
+	margin: 4px 0 4px 6px;
+}
+
+.rtl .pnwc-admin td.forminp-checkbox input[type="checkbox"]::before {
+	right: 3px;
+	left: auto;
+}
+
+.rtl .pnwc-admin td.forminp-checkbox input[type="checkbox"]:checked::before {
+	transform: translateX(-16px);
+}
+
+.pnwc-admin td.forminp-checkbox input[type="checkbox"]:focus-visible {
+	outline: 2px solid var(--pnwc-admin-accent);
+	outline-offset: 2px;
+}
+
+.pnwc-admin td.forminp-checkbox input[type="checkbox"]:disabled {
+	opacity: 0.45;
+}
+
+/* The chosen places and what is under them. */
+.pnwc-admin-card .form-table .select2-container {
+	width: 100% !important;
+	min-width: 0 !important;
+	max-width: 100%;
+}
+
+.pnwc-admin-note {
+	display: block;
+	margin-top: 4px;
+	color: #646970;
+	font-size: 13px;
+}
+
+/* The button that saves stays in view. */
+#mainform > p.submit {
+	position: sticky;
+	z-index: 10;
+	bottom: 0;
+	margin: 0;
+	padding: 12px 0;
+	background: #f0f0f1;
+	box-shadow: 0 -1px 0 #e0e0e0;
+}
+
+/* Options that are only in Pro. */
+.pnwc-admin-pro-badge {
+	display: inline-block;
+	margin-inline-start: 4px;
+	padding: 0 8px;
+	border-radius: 10px;
+	background: var(--pnwc-admin-accent);
+	color: #fff;
+	font-size: 11px;
+	font-weight: 600;
+	line-height: 18px;
+	text-decoration: none;
+	vertical-align: 1px;
+}
+
+a.pnwc-admin-pro-badge:hover,
+a.pnwc-admin-pro-badge:focus {
+	color: #fff;
+}
+
+.pnwc-admin-card.is-pro {
+	border-color: var(--pnwc-admin-accent);
+}
+
+.pnwc-admin-pro-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 24px;
+	padding: 14px 24px;
+	border-radius: 7px;
+	background: #f0f6fc;
+	background: color-mix(in srgb, var(--pnwc-admin-accent) 7%, #fff);
+}
+
+.pnwc-admin-pro-head h2 {
+	margin: 0;
+	font-size: 15px;
+	line-height: 1.4;
+}
+
+.pnwc-admin-pro-head p {
+	margin: 6px 0 0;
+	color: #50575e;
+}
+
+.pnwc-admin-pro-head .button {
+	flex-shrink: 0;
+}
+
+/* A box next to the settings. */
+.pnwc-admin.has-pro-box {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) 280px;
+	gap: 20px;
+	align-items: start;
+	max-width: 1300px;
+}
+
+.pnwc-admin.has-pro-box > .pnwc-admin-main {
+	grid-row: 1;
+	grid-column: 1;
+	min-width: 0;
+}
+
+.pnwc-admin-pro-box {
+	position: sticky;
+	top: 52px;
+	grid-row: 1;
+	grid-column: 2;
+	padding: 20px 24px 24px;
+	border-top: 4px solid var(--pnwc-admin-accent);
+}
+
+.pnwc-admin-pro-box > h2 {
+	margin: 0 0 12px;
+	padding: 0;
+	font-size: 16px;
+}
+
+.pnwc-admin-pro-box ul {
+	margin: 0 0 16px;
+}
+
+.pnwc-admin-pro-box li {
+	position: relative;
+	margin: 0 0 10px;
+	padding-inline-start: 24px;
+	line-height: 1.45;
+}
+
+.pnwc-admin-pro-box li::before {
+	content: "\f147";
+	position: absolute;
+	top: 0;
+	inset-inline-start: 0;
+	color: var(--pnwc-admin-accent);
+	font: 20px/1 dashicons;
+}
+
+@media screen and (max-width: 1200px) {
+
+	.pnwc-admin.has-pro-box {
+		display: flex;
+		flex-direction: column;
+		align-items: stretch;
+		max-width: 1000px;
+	}
+
+	.pnwc-admin-pro-box {
+		position: static;
+		align-self: stretch;
+		order: 2; /* After the settings. */
+	}
+
+	.pnwc-admin-pro-box ul {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		column-gap: 24px;
+	}
+}
+
+@media screen and (max-width: 782px) {
+
+	.pnwc-admin-header {
+		padding: 12px 10px;
+	}
+
+	.pnwc-admin-header__top {
+		flex-wrap: wrap;
+	}
+
+	.pnwc-admin-header__tabs {
+		flex-wrap: nowrap;
+		overflow: auto hidden;
+	}
+
+	.pnwc-admin-header__tabs a {
+		margin-bottom: 0;
+	}
+
+	.pnwc-admin-header__links {
+		box-sizing: border-box;
+		flex-basis: 100%;
+		padding-inline-start: 54px;
+	}
+
+	.pnwc-admin-card > h2 {
+		padding: 14px 16px;
+	}
+
+	.pnwc-admin-card > div[id$="-description"] {
+		padding: 0 16px 14px;
+	}
+
+	.pnwc-admin-card .form-table,
+	.pnwc-admin-card .form-table tbody,
+	.pnwc-admin-card .form-table tr {
+		display: block;
+	}
+
+	.pnwc-admin-card .form-table th,
+	.pnwc-admin-card .form-table td.forminp {
+		box-sizing: border-box;
+		width: 100%;
+	}
+
+	.pnwc-admin-card .form-table th {
+		padding: 14px 16px 4px;
+	}
+
+	.pnwc-admin-card .form-table td.forminp {
+		padding: 4px 16px 14px;
+	}
+
+	.pnwc-admin-card .form-table tr > td {
+		border-top: 0 !important;
+	}
+
+	.pnwc-admin-pro-head {
+		display: block;
+		padding: 14px 16px;
+	}
+
+	.pnwc-admin-pro-head .button {
+		margin-top: 10px;
+	}
+
+	.pnwc-admin-pro-box > h2 {
+		padding: 0;
+	}
+
+	.pnwc-admin-pro-box ul {
+		display: block;
+	}
+}
+
+.pnwc-admin-card .form-table .select2-selection__choice {
+	box-sizing: border-box;
+	max-width: 100%;
+	white-space: normal;
+}
+
+/* Fields. */
+.pnwc-admin-card .form-table textarea[readonly] {
+	background: #f6f7f7;
+	color: #646970;
+}
+
+.pnwc-admin-card .form-table td.forminp > select,
+.pnwc-admin-card .form-table td.forminp > input[type="number"] {
+	width: 400px;
+	max-width: 100%;
+}
+
+.pnwc-admin-header__name a {
+	color: #1d2327;
+	font-size: 16px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+/* Help text that stands above its text box. */
+.pnwc-admin .form-table td.forminp-textarea textarea {
+	display: block;
+	margin-top: 8px;
+}
+
+/* Lists in the texts of the Messages tab. */
+.pnwc-admin .ttt-pnwc-list-a {
+	margin: 8px 0 0;
+	padding-inline-start: 18px;
+	list-style: disc;
+}
+
+.pnwc-admin .ttt-pnwc-list-a li {
+	margin-bottom: 4px;
+}
+
+/* Lists of choices must not be wider than a phone. */
+.pnwc-admin-main {
+	min-width: 0;
+}
+
+@media screen and (max-width: 782px) {
+	.pnwc-admin .form-table select,
+	.pnwc-admin .form-table .select2-container {
+		width: 100% !important;
+		min-width: 0 !important;
+		max-width: 100%;
+	}
+}

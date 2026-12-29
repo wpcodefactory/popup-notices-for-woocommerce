@@ -1,35 +1,82 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
-/***/ "./src/js/modules/general.js":
+/***/ "./src/js/modules/general.js"
 /*!***********************************!*\
   !*** ./src/js/modules/general.js ***!
   \***********************************/
-/***/ ((module) => {
+(module) {
+
+/**
+ * Popup Notices for WooCommerce - General.
+ *
+ * Finds the notices on the page, also the ones that come later, and shows them in a popup or as a corner message.
+ *
+ * @version 2.0.0
+ * @since   1.0.0
+ * @author  WPFactory
+ */
 
 var general = {
   messages: [],
   open: false,
   filters: {},
   actions: {},
+  // Notices that got a popup or corner message. All others stay visible on the page.
+  shown: [],
+  // What was last read from each block notice. Blocks can change the text of a notice that is already on the page.
+  blockTexts: null,
+  blockTimer: null,
   init: function init() {
-    general.open_popup_by_query_string();
-    this.initializePopup();
-    if (ttt_pnwc_info.ajax_opt === 'yes') {
-      general.onElementInserted('body', '.woocommerce-error', 'li', general.readNotice);
-      general.onElementInserted('body', '.woocommerce-message', '', general.readNotice);
-      general.onElementInserted('body', '.woocommerce-info', '', general.readNotice);
-      general.onElementInserted('body', '.woocommerce-NoticeGroup', 'div.woocommerce-error', general.readNotice);
+    window.ttt_pnwc_ready = true;
+    if (!general.isDeviceAllowed()) {
+      return;
     }
+    try {
+      general.start();
+    } catch (error) {
+      general.fail(error);
+    }
+  },
+  start: function start() {
+    general.blockTexts = new WeakMap();
+    general.open_popup_by_query_string();
+    general.initializePopup();
+    general.watch(ttt_pnwc_info.ajax_opt === 'yes');
     general.checkExistingElements('.woocommerce-NoticeGroup div.woocommerce-error');
     general.checkExistingElements('.woocommerce-error li');
     general.checkExistingElements('.woocommerce-message');
     general.checkExistingElements('.woocommerce-info');
-    document.addEventListener('click', this.handle_click_inside_close, true);
+    general.eachExtraSelector(general.checkExistingElements);
+    general.readBlockNotices(false);
+    general.keepUnshownNotices();
+    document.addEventListener('click', general.handle_click_inside_close, true);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Tab' && general.open) {
+        document.getElementById('ttt-pnwc-notice').classList.add('is-keyboard');
+      }
+    });
     jQuery('body').trigger({
       type: 'ttt_pnwc',
-      obj: this
+      obj: general
     });
+  },
+  /**
+   * Something went wrong: show all normal notices again.
+   */
+  fail: function fail(error) {
+    document.documentElement.classList.remove('ttt-pnwc-js');
+    if (window.console && error) {
+      console.error(error);
+    }
+  },
+  isDeviceAllowed: function isDeviceAllowed() {
+    var devices = ttt_pnwc_info.devices || [];
+    if (!devices.length) {
+      return true;
+    }
+    var isMobile = new RegExp(ttt_pnwc_info.mobile_regex, 'i').test(navigator.userAgent);
+    return devices.indexOf(isMobile ? 'mobile' : 'desktop') !== -1;
   },
   /**
    * Hooks used by extensions, i.e. the Pro version.
@@ -59,42 +106,129 @@ var general = {
       callback.apply(null, args);
     });
   },
-  onElementInserted: function onElementInserted(containerSelector, selector, childSelector, callback) {
-    if ("MutationObserver" in window) {
-      var onMutationsObserved = function onMutationsObserved(mutations) {
+  /**
+   * Runs a callback for each CSS selector of other plugins that the merchant added.
+   */
+  eachExtraSelector: function eachExtraSelector(callback) {
+    ['error', 'success', 'info'].forEach(function (type) {
+      var selector = ((ttt_pnwc_info.selectors || {})[type] || {}).extra;
+      if (!selector) {
+        return;
+      }
+      try {
+        document.querySelector(selector);
+      } catch (error) {
+        return; // Not a valid selector.
+      }
+      callback(selector, type);
+    });
+  },
+  /**
+   * Watches the page for new notices.
+   */
+  watch: function watch(showNotices) {
+    if (!('MutationObserver' in window)) {
+      return;
+    }
+    new MutationObserver(function (mutations) {
+      var hasNewElements = false;
+      try {
         mutations.forEach(function (mutation) {
-          if (mutation.addedNodes.length) {
-            if (jQuery(mutation.addedNodes).length) {
-              var finalSelector = selector;
-              var ownElement = jQuery(mutation.addedNodes).filter(selector);
-              if (childSelector != '') {
-                ownElement = ownElement.find(childSelector);
-                finalSelector = selector + ' ' + childSelector;
-              }
-              ownElement.each(function (index) {
-                callback(jQuery(this), index + 1, ownElement.length, finalSelector, true);
-              });
-              if (!ownElement.length) {
-                var childElements = jQuery(mutation.addedNodes).find(finalSelector);
-                childElements.each(function (index) {
-                  callback(jQuery(this), index + 1, childElements.length, finalSelector, true);
-                });
-              }
+          if (mutation.addedNodes.length && !general.isOwnElement(mutation.target)) {
+            hasNewElements = true;
+            if (showNotices) {
+              general.readAddedNodes(mutation.addedNodes);
             }
           }
         });
-      };
-      var target = jQuery(containerSelector)[0];
-      var config = {
-        childList: true,
-        subtree: true
-      };
-      var MutationObserver = window.MutationObserver || window.WebKitMutationObserver;
-      var observer = new MutationObserver(onMutationsObserved);
-      observer.observe(target, config);
-    } else {
-      console.log('No MutationObserver');
+        if (hasNewElements) {
+          general.readBlockNoticesSoon(showNotices);
+        }
+      } catch (error) {
+        general.fail(error);
+      }
+    }).observe(document.body, {
+      childList: true,
+      subtree: true
+    });
+  },
+  readAddedNodes: function readAddedNodes(nodes) {
+    general.onNodesInserted(nodes, '.woocommerce-error', 'li', general.readNotice);
+    general.onNodesInserted(nodes, '.woocommerce-message', '', general.readNotice);
+    general.onNodesInserted(nodes, '.woocommerce-info', '', general.readNotice);
+    general.onNodesInserted(nodes, '.woocommerce-NoticeGroup', 'div.woocommerce-error', general.readNotice);
+    // WooCommerce shows a wrong coupon code next to the coupon field.
+    general.onNodesInserted(nodes, '.coupon-error-notice', '', general.readNotice);
+    general.eachExtraSelector(function (selector, type) {
+      general.onNodesInserted(nodes, selector, '', general.readNotice, type);
+    });
+  },
+  onNodesInserted: function onNodesInserted(nodes, selector, childSelector, callback, type) {
+    var finalSelector = childSelector === '' ? selector : selector + ' ' + childSelector;
+    var elements = jQuery(nodes).filter(selector);
+    if (childSelector !== '') {
+      elements = elements.find(childSelector);
     }
+    if (!elements.length) {
+      elements = jQuery(nodes).find(finalSelector);
+    }
+    elements.each(function (index) {
+      callback(jQuery(this), index + 1, elements.length, finalSelector, true, type);
+    });
+  },
+  /**
+   * Is it part of the popup or the corner messages?
+   */
+  isOwnElement: function isOwnElement(element) {
+    return !!(element && element.closest && element.closest('#ttt-pnwc-notice, .ttt-pnwc-corner'));
+  },
+  /**
+   * Notices of blocks: block themes, Cart block, Checkout block, Mini-Cart.
+   *
+   * Blocks add an empty notice first and fill it right after, so they are read a moment later.
+   */
+  readBlockNoticesSoon: function readBlockNoticesSoon(showNotices) {
+    if (general.blockTimer) {
+      return;
+    }
+    general.blockTimer = setTimeout(function () {
+      general.blockTimer = null;
+      try {
+        if (showNotices) {
+          general.readBlockNotices(true);
+        }
+        general.keepUnshownNotices();
+      } catch (error) {
+        general.fail(error);
+      }
+    }, 60);
+  },
+  readBlockNotices: function readBlockNotices(dynamic) {
+    ['error', 'success', 'info'].forEach(function (type) {
+      var selector = ((ttt_pnwc_info.selectors || {})[type] || {}).block;
+      if (!selector) {
+        return;
+      }
+      var items = [];
+      document.querySelectorAll(selector).forEach(function (notice) {
+        var content = notice.querySelector('.wc-block-components-notice-banner__content');
+        if (!content || !content.textContent.trim() || general.isOwnElement(notice)) {
+          return;
+        }
+        var previous = general.blockTexts.get(notice);
+        if (previous === content.innerHTML) {
+          return;
+        }
+        general.blockTexts.set(notice, content.innerHTML);
+        var list = content.querySelectorAll('ul > li');
+        (list.length ? Array.prototype.slice.call(list) : [content]).forEach(function (item) {
+          items.push(item);
+        });
+      });
+      items.forEach(function (item, index) {
+        general.readNotice(jQuery(item), index + 1, items.length, selector, dynamic, type);
+      });
+    });
   },
   getParameterByName: function getParameterByName(name, url) {
     if (!url) url = window.location.href;
@@ -109,7 +243,7 @@ var general = {
     if (ttt_pnwc_info.click_inside_close == 'yes' && e.target.matches('a,button')) {
       var modal = e.target.closest(".ttt-pnwc-modal");
       if (modal) {
-        MicroModal.close('ttt-pnwc-notice');
+        general.closePopup();
       }
     }
   },
@@ -117,41 +251,47 @@ var general = {
     query_parameter = query_parameter || 'ttt_pnwc';
     var query_string_value = general.getParameterByName(query_parameter);
     if (query_string_value !== null && query_string_value !== '') {
+      var texts = ttt_pnwc_info.texts;
       general.clearPopupMessages();
-      general.messages.push({
-        message: 'Customize Popup Notices style easily!',
+      [{
+        message: texts.sample_success,
         type: 'success'
-      });
-      general.messages.push({
-        message: 'Please take a look at an error message',
+      }, {
+        message: texts.sample_error,
         type: 'error'
-      });
-      general.messages.push({
-        message: 'And a default one too',
+      }, {
+        message: texts.sample_info,
         type: 'info'
-      });
-      general.messages.push({
-        message: "Don't forget the <a target='_blank' href='https://en.wikipedia.org/wiki/Link'>links</a> too",
+      }, {
+        message: texts.sample_link,
         type: 'info'
+      }].forEach(function (message) {
+        if (general.getDisplay(message.type) === 'corner') {
+          general.showCornerMessage(message);
+        } else {
+          general.messages.push(message);
+        }
       });
       general.addMessagesToPopup();
       general.openPopup();
     }
   },
-  checkExistingElements: function checkExistingElements(selector) {
+  checkExistingElements: function checkExistingElements(selector, type) {
     var element = jQuery(selector);
     if (element.length) {
       element.each(function (index) {
-        general.readNotice(jQuery(this), index + 1, element.length, selector, false);
+        general.readNotice(jQuery(this), index + 1, element.length, selector, false, type);
       });
     }
   },
-  readNotice: function readNotice(element, index, total, selector, dynamic) {
-    var noticeType = 'success';
-    if (selector.indexOf('error') > -1) {
-      noticeType = 'error';
-    } else if (selector.indexOf('info') > -1) {
-      noticeType = 'info';
+  readNotice: function readNotice(element, index, total, selector, dynamic, type) {
+    var noticeType = type || 'success';
+    if (!type) {
+      if (selector.indexOf('error') > -1) {
+        noticeType = 'error';
+      } else if (selector.indexOf('info') > -1) {
+        noticeType = 'info';
+      }
     }
     if (ttt_pnwc_info.types[noticeType] === 'yes') {
       if (index <= total) {
@@ -176,49 +316,103 @@ var general = {
     general.messages = new Array();
     for (var key in obj) general.messages.push(obj[key]);
   },
-  isMessageValid: function isMessageValid(message, dynamic) {
-    if (message.trim().length == 0) {
+  isIgnored: function isIgnored(message) {
+    var ignored = ttt_pnwc_info.ignored_msg;
+    if (!ignored.field) {
       return false;
     }
-    // Ignored Messages
-    if (ttt_pnwc_info.ignored_msg.field && ttt_pnwc_info.ignored_msg.field !== "") {
-      if (ttt_pnwc_info.ignored_msg.search_method === "regex") {
-        var matches = ttt_pnwc_info.ignored_msg.field.filter(function (pattern) {
-          return new RegExp(pattern, ttt_pnwc_info.ignored_msg.regex_flags).test(message);
-        });
-        if (matches.length > 0) {
-          return false;
-        }
-      } else if (ttt_pnwc_info.ignored_msg.search_method === "partial_comparison") {
-        var matches = ttt_pnwc_info.ignored_msg.field.filter(function (string_check) {
-          return message.indexOf(string_check) !== -1;
-        });
-        if (matches.length > 0) {
-          return false;
-        }
-      } else if (ttt_pnwc_info.ignored_msg.search_method === "full_comparison") {
-        var matches = ttt_pnwc_info.ignored_msg.field.filter(function (string_check) {
-          return string_check.trim() === message.trim();
-        });
-        if (matches.length > 0) {
-          return false;
+    return ignored.field.some(function (text) {
+      if (ignored.search_method === 'full_comparison') {
+        return text.trim() === message.trim();
+      }
+      if (text.trim() === '') {
+        return false; // An empty line is part of every message.
+      }
+      if (ignored.search_method === 'regex') {
+        try {
+          return new RegExp(text, ignored.regex_flags).test(message);
+        } catch (error) {
+          return false; // Not a valid regular expression.
         }
       }
+      return ignored.search_method === 'partial_comparison' && message.indexOf(text) !== -1;
+    });
+  },
+  isMessageValid: function isMessageValid(message, dynamic) {
+    if (message.trim().length == 0 || general.isIgnored(message)) {
+      return false;
     }
 
     // Hook for extensions, i.e. Pro version cookie check.
     return general.applyFilters('isMessageValid', true, message, dynamic);
   },
   storeMessage: function storeMessage(notice, type, dynamic) {
-    if (general.isMessageValid(notice.html(), dynamic)) {
-      general.messages.push({
-        message: notice.html().trim(),
+    var html = notice.html();
+    if (general.applyFilters('isMessageCovered', false, notice, type)) {
+      general.markAsShown(notice[0]); // The Pro version shows it in another way.
+      return;
+    }
+    if (general.isMessageValid(html, dynamic)) {
+      var message = {
+        message: html.trim(),
         type: type,
         dynamic: dynamic
-      });
-      general.removeDuplicatedMessages();
-      general.doAction('afterStoreMessage', notice.html(), type, dynamic);
+      };
+      if (general.getDisplay(type) === 'corner') {
+        general.showCornerMessage(message);
+      } else {
+        general.messages.push(message);
+        general.removeDuplicatedMessages();
+      }
+      general.markAsShown(notice[0]);
+      general.doAction('afterStoreMessage', html, type, dynamic);
+    } else {
+      general.keepNotice(notice[0]);
     }
+  },
+  /**
+   * Hidden notices: the notice on the page is only hidden when the customer sees its popup or corner message.
+   */
+  getHiddenNotice: function getHiddenNotice(element) {
+    if (!ttt_pnwc_info.hidden_selector || !element) {
+      return null;
+    }
+    try {
+      return element.closest(ttt_pnwc_info.hidden_selector);
+    } catch (error) {
+      return null;
+    }
+  },
+  markAsShown: function markAsShown(element) {
+    var notice = general.getHiddenNotice(element);
+    if (notice && general.shown.indexOf(notice) === -1) {
+      general.shown.push(notice);
+    }
+  },
+  keepNotice: function keepNotice(element) {
+    var notice = general.getHiddenNotice(element);
+    if (notice) {
+      notice.classList.add('ttt-pnwc-keep');
+    }
+  },
+  keepUnshownNotices: function keepUnshownNotices() {
+    if (!ttt_pnwc_info.hidden_selector) {
+      return;
+    }
+    var notices;
+    try {
+      notices = document.querySelectorAll(ttt_pnwc_info.hidden_selector);
+    } catch (error) {
+      return general.fail();
+    }
+    general.shown = general.shown.filter(function (notice) {
+      return document.contains(notice);
+    });
+    notices.forEach(function (notice) {
+      if (general.shown.indexOf(notice) === -1 && notice.textContent.trim()) {
+        notice.classList.add('ttt-pnwc-keep');
+      }
+    });
   },
   getAdditionalIconClass: function getAdditionalIconClass(noticeType) {
     var iconClass = "";
@@ -242,29 +436,136 @@ var general = {
     jQuery.each(general.messages, function (index, value) {
       var additional_icon_class = general.getAdditionalIconClass(value.type);
       var dynamicClass = value.dynamic ? 'ttt-dynamic' : 'ttt-static';
-      jQuery('#ttt-pnwc-notice .ttt-pnwc-content').append("<div class='ttt-pnwc-notice " + value.type + ' ' + dynamicClass + " '><i class='ttt-pnwc-notice-icon " + additional_icon_class + "'></i><div class='ttt-pnwc-message'>" + value.message + "</div></div>");
+      jQuery('#ttt-pnwc-notice .ttt-pnwc-content').append("<div class='ttt-pnwc-notice " + value.type + ' ' + dynamicClass + " '><i class='ttt-pnwc-notice-icon " + additional_icon_class + "' aria-hidden='true'></i><div class='ttt-pnwc-message'>" + value.message + "</div></div>");
     });
+    general.doAction('afterAddMessagesToPopup', jQuery('#ttt-pnwc-notice .ttt-pnwc-content'));
   },
   initializePopup: function initializePopup() {
+    // New messages in an open popup are read out by screen readers.
+    jQuery('#ttt-pnwc-notice .ttt-pnwc-content').attr('aria-live', 'polite');
     MicroModal.init({
       awaitCloseAnimation: true
     });
   },
+  hasPopupContent: function hasPopupContent() {
+    return general.applyFilters('hasPopupContent', general.messages.length > 0);
+  },
   openPopup: function openPopup() {
-    if (!general.open && general.messages.length > 0) {
-      general.doAction('beforeOpenPopup');
-      MicroModal.show('ttt-pnwc-notice', {
-        awaitCloseAnimation: true,
-        onShow: function onShow(modal) {
-          general.doAction('onPopupShow', modal);
-        },
-        onClose: function onClose(modal) {
-          general.open = false;
-          general.clearMessages();
-          general.doAction('onPopupClose', modal);
-        }
-      });
+    if (!general.hasPopupContent()) {
+      return;
     }
+    if (general.open) {
+      general.doAction('onPopupUpdate', document.getElementById('ttt-pnwc-notice'));
+      return;
+    }
+    general.doAction('beforeOpenPopup');
+    general.open = true;
+    MicroModal.show('ttt-pnwc-notice', {
+      awaitCloseAnimation: true,
+      onShow: function onShow(modal) {
+        general.doAction('onPopupShow', modal);
+      },
+      onClose: function onClose(modal) {
+        general.open = false;
+        general.clearMessages();
+        general.doAction('onPopupClose', modal);
+      }
+    });
+    setTimeout(general.checkOpenPopup, 400);
+  },
+  closePopup: function closePopup() {
+    if (general.open) {
+      MicroModal.close('ttt-pnwc-notice');
+    }
+  },
+  /**
+   * The popup must really be on the screen. The end of the closing animation of a popup before it can close it.
+   */
+  checkOpenPopup: function checkOpenPopup() {
+    var modal = document.getElementById('ttt-pnwc-notice');
+    if (!general.open || !modal) {
+      return;
+    }
+    modal.classList.add('is-open');
+    var content = modal.querySelector('.ttt-pnwc-content');
+    if (!content || !content.getBoundingClientRect().height) {
+      general.fail();
+    }
+  },
+  /**
+   * Corner messages.
+   */
+  getDisplay: function getDisplay(type) {
+    return (ttt_pnwc_info.display || {})[type] || 'popup';
+  },
+  getCorner: function getCorner() {
+    var corner = document.querySelector('.ttt-pnwc-corner');
+    if (!corner) {
+      corner = document.createElement('div');
+      corner.className = 'ttt-pnwc-corner is-' + ttt_pnwc_info.corner.position;
+      corner.setAttribute('role', 'region');
+      corner.setAttribute('aria-label', ttt_pnwc_info.texts.messages);
+      document.body.appendChild(corner);
+    }
+    return corner;
+  },
+  showCornerMessage: function showCornerMessage(message) {
+    var corner = general.getCorner();
+    var isRepeated = Array.prototype.some.call(corner.children, function (item) {
+      return item.ttt_pnwc_message === message.message && !item.classList.contains('is-closing');
+    });
+    if (isRepeated) {
+      return;
+    }
+    var item = document.createElement('div');
+    item.className = 'ttt-pnwc-corner__message ' + message.type;
+    item.setAttribute('data-type', message.type);
+    item.ttt_pnwc_message = message.message;
+    var icon = document.createElement('i');
+    icon.className = 'ttt-pnwc-notice-icon ' + general.getAdditionalIconClass(message.type);
+    icon.setAttribute('aria-hidden', 'true');
+    item.appendChild(icon);
+    var text = document.createElement('div');
+    text.className = 'ttt-pnwc-corner__text';
+    text.setAttribute('role', message.type === 'error' ? 'alert' : 'status');
+    item.appendChild(text);
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'ttt-pnwc-corner__close';
+    button.setAttribute('aria-label', ttt_pnwc_info.texts.close);
+    button.addEventListener('click', function () {
+      general.closeCornerMessage(item);
+    });
+    item.appendChild(button);
+    corner.appendChild(item);
+    text.innerHTML = message.message; // Added last, so screen readers notice the change. It is the HTML of the notice on the page.
+
+    if (message.type === 'error' || !(ttt_pnwc_info.corner.time > 0)) {
+      return;
+    }
+    var timer;
+    var startTimer = function startTimer() {
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        general.closeCornerMessage(item);
+      }, ttt_pnwc_info.corner.time * 1000);
+    };
+    var stopTimer = function stopTimer() {
+      clearTimeout(timer);
+    };
+    item.addEventListener('mouseenter', stopTimer);
+    item.addEventListener('focusin', stopTimer);
+    item.addEventListener('mouseleave', startTimer);
+    item.addEventListener('focusout', startTimer);
+    startTimer();
+  },
+  closeCornerMessage: function closeCornerMessage(item) {
+    item.classList.add('is-closing');
+    setTimeout(function () {
+      if (item.parentNode) {
+        item.parentNode.removeChild(item);
+      }
+    }, 200);
   }
 };
 if (typeof window !== 'undefined') {
@@ -272,36 +573,35 @@ if (typeof window !== 'undefined') {
 }
 module.exports = general;
 
-/***/ }),
+/***/ },
 
-/***/ "./src/js/modules lazy recursive ^\\.\\/.*$":
-/*!********************************************************!*\
-  !*** ./src/js/modules/ lazy ^\.\/.*$ namespace object ***!
-  \********************************************************/
-/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
+/***/ "./src/js/modules lazy recursive ^\\.\\/.*$ referencedExports: init(), init()"
+/*!******************************************************************************************!*\
+  !*** ./src/js/modules/ lazy ^\.\/.*$ referencedExports: init(), init() namespace object ***!
+  \******************************************************************************************/
+(module, __unused_webpack_exports, __webpack_require__) {
 
-var map = {
+const map = {
 	"./general": "./src/js/modules/general.js",
 	"./general.js": "./src/js/modules/general.js"
 };
 
 function webpackAsyncContext(req) {
 	return Promise.resolve().then(() => {
-		if(!__webpack_require__.o(map, req)) {
-			var e = new Error("Cannot find module '" + req + "'");
-			e.code = 'MODULE_NOT_FOUND';
-			throw e;
-		}
-
-		var id = map[req];
-		return __webpack_require__.t(id, 7 | 16);
-	});
+	if(!__webpack_require__.o(map, req)) {
+		const e = new Error("Cannot find module '" + req + "'");
+		e.code = 'MODULE_NOT_FOUND';
+		throw e;
+	}
+	const id = map[req];
+	return __webpack_require__.t(id, 7 | 16);
+});
 }
 webpackAsyncContext.keys = () => (Object.keys(map));
-webpackAsyncContext.id = "./src/js/modules lazy recursive ^\\.\\/.*$";
+webpackAsyncContext.id = "./src/js/modules lazy recursive ^\\.\\/.*$ referencedExports: init(), init()";
 module.exports = webpackAsyncContext;
 
-/***/ })
+/***/ }
 
 /******/ 	});
 /************************************************************************/
@@ -323,6 +623,12 @@ module.exports = webpackAsyncContext;
 /******/ 		};
 /******/ 	
 /******/ 		// Execute the module function
+/******/ 		if (!(moduleId in __webpack_modules__)) {
+/******/ 			delete __webpack_module_cache__[moduleId];
+/******/ 			var e = new Error("Cannot find module '" + moduleId + "'");
+/******/ 			e.code = 'MODULE_NOT_FOUND';
+/******/ 			throw e;
+/******/ 		}
 /******/ 		__webpack_modules__[moduleId](module, module.exports, __webpack_require__);
 /******/ 	
 /******/ 		// Return the exports of the module
@@ -331,20 +637,18 @@ module.exports = webpackAsyncContext;
 /******/ 	
 /************************************************************************/
 /******/ 	/* webpack/runtime/compat get default export */
-/******/ 	(() => {
-/******/ 		// getDefaultExport function for compatibility with non-harmony modules
-/******/ 		__webpack_require__.n = (module) => {
-/******/ 			var getter = module && module.__esModule ?
-/******/ 				() => (module['default']) :
-/******/ 				() => (module);
-/******/ 			__webpack_require__.d(getter, { a: getter });
-/******/ 			return getter;
-/******/ 		};
-/******/ 	})();
+/******/ 	// getDefaultExport function for compatibility with non-harmony modules
+/******/ 	__webpack_require__.n = (module) => {
+/******/ 		var getter = module && module.__esModule ?
+/******/ 			() => (module['default']) :
+/******/ 			() => (module);
+/******/ 		__webpack_require__.d(getter, { a: getter });
+/******/ 		return getter;
+/******/ 	};
 /******/ 	
 /******/ 	/* webpack/runtime/create fake namespace object */
 /******/ 	(() => {
-/******/ 		var getProto = Object.getPrototypeOf ? (obj) => (Object.getPrototypeOf(obj)) : (obj) => (obj.__proto__);
+/******/ 		var getProto = Object.getPrototypeOf;
 /******/ 		var leafPrototypes;
 /******/ 		// create a fake namespace object
 /******/ 		// mode & 1: value is a module id, require it
@@ -361,9 +665,9 @@ module.exports = webpackAsyncContext;
 /******/ 			}
 /******/ 			var ns = Object.create(null);
 /******/ 			__webpack_require__.r(ns);
-/******/ 			var def = {};
+/******/ 			var def = Object.create(null);
 /******/ 			leafPrototypes = leafPrototypes || [null, getProto({}), getProto([]), getProto(getProto)];
-/******/ 			for(var current = mode & 2 && value; typeof current == 'object' && !~leafPrototypes.indexOf(current); current = getProto(current)) {
+/******/ 			for(var current = mode & 2 && value; (typeof current == 'object' || typeof current == 'function') && !~leafPrototypes.indexOf(current); current = getProto(current)) {
 /******/ 				Object.getOwnPropertyNames(current).forEach((key) => (def[key] = () => (value[key])));
 /******/ 			}
 /******/ 			def['default'] = () => (value);
@@ -373,82 +677,28 @@ module.exports = webpackAsyncContext;
 /******/ 	})();
 /******/ 	
 /******/ 	/* webpack/runtime/define property getters */
-/******/ 	(() => {
-/******/ 		// define getter functions for harmony exports
-/******/ 		__webpack_require__.d = (exports, definition) => {
-/******/ 			for(var key in definition) {
-/******/ 				if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
-/******/ 					Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
-/******/ 				}
-/******/ 			}
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/ensure chunk */
-/******/ 	(() => {
-/******/ 		// The chunk loading function for additional chunks
-/******/ 		// Since all referenced chunks are already included
-/******/ 		// in this file, this function is empty here.
-/******/ 		__webpack_require__.e = () => (Promise.resolve());
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/global */
-/******/ 	(() => {
-/******/ 		__webpack_require__.g = (function() {
-/******/ 			if (typeof globalThis === 'object') return globalThis;
-/******/ 			try {
-/******/ 				return this || new Function('return this')();
-/******/ 			} catch (e) {
-/******/ 				if (typeof window === 'object') return window;
-/******/ 			}
-/******/ 		})();
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/hasOwnProperty shorthand */
-/******/ 	(() => {
-/******/ 		__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop))
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/make namespace object */
-/******/ 	(() => {
-/******/ 		// define __esModule on exports
-/******/ 		__webpack_require__.r = (exports) => {
-/******/ 			if(typeof Symbol !== 'undefined' && Symbol.toStringTag) {
-/******/ 				Object.defineProperty(exports, Symbol.toStringTag, { value: 'Module' });
-/******/ 			}
-/******/ 			Object.defineProperty(exports, '__esModule', { value: true });
-/******/ 		};
-/******/ 	})();
-/******/ 	
-/******/ 	/* webpack/runtime/publicPath */
-/******/ 	(() => {
-/******/ 		var scriptUrl;
-/******/ 		if (__webpack_require__.g.importScripts) scriptUrl = __webpack_require__.g.location + "";
-/******/ 		var document = __webpack_require__.g.document;
-/******/ 		if (!scriptUrl && document) {
-/******/ 			if (document.currentScript)
-/******/ 				scriptUrl = document.currentScript.src;
-/******/ 			if (!scriptUrl) {
-/******/ 				var scripts = document.getElementsByTagName("script");
-/******/ 				if(scripts.length) {
-/******/ 					var i = scripts.length - 1;
-/******/ 					while (i > -1 && !scriptUrl) scriptUrl = scripts[i--].src;
-/******/ 				}
+/******/ 	// define getter/value functions for harmony exports
+/******/ 	__webpack_require__.d = (exports, definition) => {
+/******/ 		for(var key in definition) {
+/******/ 			if(__webpack_require__.o(definition, key) && !__webpack_require__.o(exports, key)) {
+/******/ 				Object.defineProperty(exports, key, { enumerable: true, get: definition[key] });
 /******/ 			}
 /******/ 		}
-/******/ 		// When supporting browsers where an automatic publicPath is not supported you must specify an output.publicPath manually via configuration
-/******/ 		// or pass an empty string ("") and set the __webpack_public_path__ variable from your code to use your own logic.
-/******/ 		if (!scriptUrl) throw new Error("Automatic publicPath is not supported in this browser");
-/******/ 		scriptUrl = scriptUrl.replace(/#.*$/, "").replace(/\?.*$/, "").replace(/\/[^\/]+$/, "/");
-/******/ 		__webpack_require__.p = scriptUrl + "../";
-/******/ 	})();
+/******/ 	};
+/******/ 	
+/******/ 	/* webpack/runtime/hasOwnProperty shorthand */
+/******/ 	__webpack_require__.o = (obj, prop) => (Object.prototype.hasOwnProperty.call(obj, prop));
+/******/ 	
+/******/ 	/* webpack/runtime/make namespace object */
+/******/ 	// define __esModule on exports
+/******/ 	__webpack_require__.r = (exports) => (Object.defineProperties(exports, { [Symbol.toStringTag]: { value: 'Module' }, __esModule: { value: true } }));
 /******/ 	
 /************************************************************************/
-var __webpack_exports__ = {};
-// This entry need to be wrapped in an IIFE because it need to be in strict mode.
+let __webpack_exports__ = {};
+// This entry needs to be wrapped in an IIFE because it needs to be in strict mode.
 (() => {
 "use strict";
-var __webpack_exports__ = {};
+let __webpack_exports__ = {};
 /*!********************************!*\
   !*** ./src/scss/frontend.scss ***!
   \********************************/
@@ -457,7 +707,7 @@ __webpack_require__.r(__webpack_exports__);
 
 })();
 
-// This entry need to be wrapped in an IIFE because it need to be in strict mode.
+// This entry needs to be wrapped in an IIFE because it needs to be in strict mode.
 (() => {
 "use strict";
 /*!****************************!*\
@@ -479,7 +729,7 @@ __webpack_require__.p = ttt_pnwc_info.pluginURL + "/assets/";
 var modules = ttt_pnwc_info.modulesRequired;
 if (modules && modules.length) {
   modules.forEach(function (module) {
-    __webpack_require__("./src/js/modules lazy recursive ^\\.\\/.*$")("./".concat(module)).then(function (component) {
+    __webpack_require__("./src/js/modules lazy recursive ^\\.\\/.*$ referencedExports: init(), init()")("./".concat(module)).then(function (component) {
       if (document.readyState !== 'loading') {
         component.init();
       } else {

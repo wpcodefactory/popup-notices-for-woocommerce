@@ -140,6 +140,12 @@
   outline: none;
 }
 
+/* Once the customer uses the Tab key, the focus must be visible. */
+.ttt-pnwc-modal.is-keyboard *:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .ttt-pnwc-overlay {
   position: fixed;
   top: 0;
@@ -330,6 +336,148 @@ button.ttt-pnwc-close:hover {
 
 .ttt-pnwc-wrapper {
   overflow-y: auto;
+}
+
+/* Corner messages. */
+.ttt-pnwc-corner {
+  position: fixed;
+  z-index: 999998;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  pointer-events: none;
+}
+.ttt-pnwc-corner.is-bottom-right, .ttt-pnwc-corner.is-bottom-left {
+  bottom: 16px;
+}
+.ttt-pnwc-corner.is-top-right, .ttt-pnwc-corner.is-top-left {
+  top: 16px;
+}
+.ttt-pnwc-corner.is-bottom-right, .ttt-pnwc-corner.is-top-right {
+  right: 16px;
+}
+.ttt-pnwc-corner.is-bottom-left, .ttt-pnwc-corner.is-top-left {
+  left: 16px;
+}
+
+.admin-bar .ttt-pnwc-corner.is-top-right, .admin-bar .ttt-pnwc-corner.is-top-left {
+  top: 48px;
+}
+
+.ttt-pnwc-corner__message {
+  display: flex;
+  align-items: flex-start;
+  flex-shrink: 0;
+  gap: 10px;
+  box-sizing: border-box;
+  padding: 14px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  border-left: 4px solid #347ac3;
+  background: #fff;
+  color: #333;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
+  font-size: 15px;
+  line-height: 1.45;
+  text-align: left;
+  pointer-events: auto;
+  animation: mmfadeIn 0.2s ease-out;
+}
+.ttt-pnwc-corner__message.success {
+  border-left-color: #22a021;
+}
+.ttt-pnwc-corner__message.error {
+  border-left-color: #d11a1a;
+}
+.ttt-pnwc-corner__message.is-closing {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.ttt-pnwc-corner__message .ttt-pnwc-notice-icon {
+  display: block;
+  margin: 0;
+  font-size: 18px;
+  font-style: normal;
+  line-height: 22px;
+}
+.ttt-pnwc-corner__message.error .ttt-pnwc-notice-icon.default-icon:before {
+  content: "⚠";
+}
+.ttt-pnwc-corner__message.info .ttt-pnwc-notice-icon.default-icon:before {
+  content: "➲";
+}
+
+.ttt-pnwc-corner__text {
+  flex: 1;
+  min-width: 0;
+  word-wrap: anywhere;
+}
+.ttt-pnwc-corner__text p {
+  margin: 0;
+}
+.ttt-pnwc-corner__text a {
+  text-decoration: underline;
+}
+.ttt-pnwc-corner__text {
+  /* The "View cart" button of a notice is a link here. */
+}
+.ttt-pnwc-corner__text a.button {
+  display: block;
+  float: none;
+  width: -moz-fit-content;
+  width: fit-content;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  box-shadow: none;
+}
+
+button.ttt-pnwc-corner__close {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: -4px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font-size: 0;
+  line-height: 28px;
+  text-align: center;
+  cursor: pointer;
+  box-shadow: none;
+}
+button.ttt-pnwc-corner__close:before {
+  content: "✖";
+  font-size: 14px;
+}
+button.ttt-pnwc-corner__close:hover {
+  background: #eee;
+  color: inherit;
+}
+button.ttt-pnwc-corner__close.focus-visible {
+  outline: 2px solid currentColor;
+}
+button.ttt-pnwc-corner__close:focus-visible {
+  outline: 2px solid currentColor;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttt-pnwc-corner__message, .micromodal-slide .ttt-pnwc-container, .micromodal-slide .ttt-pnwc-overlay {
+    animation-duration: 0.01s !important;
+  }
 }
 
 /*# sourceMappingURL=pnwc-frontend.css.map*/

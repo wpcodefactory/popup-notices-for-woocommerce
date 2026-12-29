@@ -2,7 +2,7 @@
 /**
  * Pop-up Notices for WooCommerce (TTT) - Core Class
  *
- * @version 1.5.6
+ * @version 2.0.0
  * @since   1.0.0
  * @author  WPFactory
  */
@@ -86,7 +86,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		/**
 		 * Initializes.
 		 *
-		 * @version 1.4.7
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @return Core
@@ -99,7 +99,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 			// Move WC Settings tab to WPFactory menu.
 			add_action( 'init', array( $this, 'move_wc_settings_tab_to_wpfactory_menu' ) );
 
-			// Adds compatibility with HPOS.
+			// Adds compatibility with HPOS and with the Cart and Checkout blocks.
 			add_action( 'before_woocommerce_init', function () {
 				$this->declare_compatibility_with_hpos( $this->plugin_info['path'] );
 				if ( ! empty( $this->get_free_version_filesystem_path() ) ) {
@@ -107,9 +107,13 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 				}
 			} );
 
+			$install = new Install();
+			$install->init();
+
 			$this->set_admin();
-			$this->set_wp_admin_notices();
-			add_action( 'template_redirect', array( $this, 'add_license_query_string_on_admin_settings' ) );
+
+			// Which options are locked in the free version. Also needed on the settings page while the popups are switched off.
+			add_filter( 'ttt_pnwc_license_data', array( $this, 'setup_license_data' ), 10, 2 );
 
 			if ( 'yes' === get_option( 'ttt_pnwc_opt_enable', 'yes' ) ) {
 				add_action( 'wp_enqueue_scripts', array( $this, 'add_scripts' ) );
@@ -120,15 +124,10 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 				$this->modal = $modal;
 
 				add_filter( 'ttt_pnwc_localize_script', array( $this, 'localize_js_options' ) );
-				add_action( 'admin_init', array( $this, 'add_license_query_string_on_admin_settings' ), 1 );
-				add_filter( 'ttt_pnwc_license_data', array( $this, 'setup_license_data' ), 10, 2 );
-				add_action( 'admin_head', array( $this, 'admin_style' ) );
-
-				// Loads plugin by device type.
-				add_filter( 'ttt_pnwc_is_allowed_to_load', array( $this, 'load_plugin_by_device_type' ) );
 
 				// Hide WooCommerce Notices
 				add_action( 'wp_enqueue_scripts', array( $this, 'hide_woocommerce_notices' ) );
+				add_action( 'wp_head', array( $this, 'print_hiding_script' ), 1 );
 			}
 		}
 
@@ -159,9 +158,9 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		}
 
 		/**
-		 * Declare compatibility with custom order tables for WooCommerce.
+		 * Declare compatibility with custom order tables and with the Cart and Checkout blocks.
 		 *
-		 * @version 1.4.7
+		 * @version 2.0.0
 		 * @since   1.4.7
 		 *
 		 * @param $filesystem_path
@@ -173,6 +172,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		function declare_compatibility_with_hpos( $filesystem_path ) {
 			if ( class_exists( \Automattic\WooCommerce\Utilities\FeaturesUtil::class ) ) {
 				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'custom_order_tables', $filesystem_path, true );
+				\Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility( 'cart_checkout_blocks', $filesystem_path, true );
 			}
 		}
 
@@ -201,117 +201,138 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		}
 
 		/**
-		 * get_hidden_notices_selector.
+		 * Selector of the notices that Cart, Checkout and other blocks show.
 		 *
-		 * @version 1.3.7
-		 * @since   1.3.7
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   string  $type  error, success or info.
+		 *
+		 * @return string
 		 */
-		function get_hidden_notices_selector() {
-			$error_notice_selector   = apply_filters( 'ttt_pnwc_notice_selector', '.woocommerce-error', 'error_wrapper' );
-			$success_notice_selector = apply_filters( 'ttt_pnwc_notice_selector', '.woocommerce-message', 'success' );
-			$info_notice_selector    = apply_filters( 'ttt_pnwc_notice_selector', '.woocommerce-info', 'info' );
-			$notices_style_arr       = array();
-			if ( 'yes' === get_option( 'ttt_pnwc_opt_hide_error_enable', 'no' ) ) {
-				$notices_style_arr[] = $error_notice_selector;
+		function get_block_notice_selector( $type ) {
+			if ( 'yes' !== get_option( 'ttt_pnwc_opt_block_notices', 'yes' ) ) {
+				return '';
 			}
-			if ( 'yes' === get_option( 'ttt_pnwc_opt_hide_success_enable', 'no' ) ) {
-				$notices_style_arr[] = $success_notice_selector;
-			}
-			if ( 'yes' === get_option( 'ttt_pnwc_opt_hide_info_enable', 'no' ) ) {
-				$notices_style_arr[] = $info_notice_selector;
-			}
-			if ( count( $notices_style_arr ) > 0 ) {
-				$style = implode( ", ", $notices_style_arr );
-				return $style;
-			}
-			return '';
+			// Messages that are a fixed part of the Checkout block, like "no payment methods", are not notices.
+			$banner = '.wc-block-components-notice-banner%s:not([class*="wc-block-checkout__"])';
+			$css    = array(
+				'error'   => sprintf( $banner, '.is-error' ),
+				'success' => sprintf( $banner, '.is-success' ),
+				'info'    => sprintf( $banner, '.is-info' ) . ', ' . sprintf( $banner, '.is-warning' ),
+			);
+			return $css[ $type ];
 		}
 
 		/**
-		 * Hides default WooCommerce Notices
+		 * Selectors of notices of other plugins and themes, as set by the merchant.
 		 *
-		 * @version 1.3.7
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   string  $type  error, success or info.
+		 *
+		 * @return string
+		 */
+		function get_extra_notice_selector( $type ) {
+			$selector = str_replace( array( '{', '}', '<', ';' ), '', (string) get_option( 'ttt_pnwc_opt_selectors_' . $type, '' ) );
+			return trim( $selector, " \t\n\r\0\x0B," );
+		}
+
+		/**
+		 * get_hidden_notices_selector.
+		 *
+		 * @version 2.0.0
+		 * @since   1.3.7
+		 */
+		function get_hidden_notices_selector() {
+			$types     = array(
+				'error'   => array( '.woocommerce-error', 'error_wrapper' ),
+				'success' => array( '.woocommerce-message', 'success' ),
+				'info'    => array( '.woocommerce-info', 'info' ),
+			);
+			$selectors = array();
+			foreach ( $types as $type => $classic ) {
+				if ( 'yes' !== get_option( 'ttt_pnwc_opt_hide_' . $type . '_enable', 'no' ) ) {
+					continue;
+				}
+				$selectors[] = apply_filters( 'ttt_pnwc_notice_selector', $classic[0], $classic[1] );
+				$selectors[] = $this->get_block_notice_selector( $type );
+				$selectors[] = $this->get_extra_notice_selector( $type );
+			}
+			return implode( ', ', array_filter( $selectors ) );
+		}
+
+		/**
+		 * Hides default WooCommerce Notices.
+		 *
+		 * Only once the script in the head is running, and never a notice that did not get a popup.
+		 *
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function hide_woocommerce_notices() {
 			$notices_selector = $this->get_hidden_notices_selector();
 			if ( ! empty( $notices_selector ) ) {
-				$style = $notices_selector . "{display:none !important}";
+				$style = 'html.ttt-pnwc-js :is(' . $notices_selector . '):not(.ttt-pnwc-keep){display:none !important}';
 				wp_add_inline_style( 'ttt-pnwc', $style );
 			}
 		}
 
 		/**
-		 * is_mobile.
+		 * Switches on the hiding of notices, and off again if the popup script does not start.
 		 *
-		 * @see http://detectmobilebrowsers.com/.
-		 *
-		 * @version 1.5.5
-		 * @since   1.3.6
-		 *
-		 * @return bool
+		 * @version 2.0.0
+		 * @since   2.0.0
 		 */
-		function is_mobile() {
-			$useragent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-			return preg_match( '/(android|bb\d+|meego).+mobile|avantgo|bada\/|blackberry|blazer|compal|elaine|fennec|hiptop|iemobile|ip(hone|od)|iris|kindle|lge |maemo|midp|mmp|mobile.+firefox|netfront|opera m(ob|in)i|palm( os)?|phone|p(ixi|re)\/|plucker|pocket|psp|series(4|6)0|symbian|treo|up\.(browser|link)|vodafone|wap|windows ce|xda|xiino/i', $useragent ) || preg_match( '/1207|6310|6590|3gso|4thp|50[1-6]i|770s|802s|a wa|abac|ac(er|oo|s\-)|ai(ko|rn)|al(av|ca|co)|amoi|an(ex|ny|yw)|aptu|ar(ch|go)|as(te|us)|attw|au(di|\-m|r |s )|avan|be(ck|ll|nq)|bi(lb|rd)|bl(ac|az)|br(e|v)w|bumb|bw\-(n|u)|c55\/|capi|ccwa|cdm\-|cell|chtm|cldc|cmd\-|co(mp|nd)|craw|da(it|ll|ng)|dbte|dc\-s|devi|dica|dmob|do(c|p)o|ds(12|\-d)|el(49|ai)|em(l2|ul)|er(ic|k0)|esl8|ez([4-7]0|os|wa|ze)|fetc|fly(\-|_)|g1 u|g560|gene|gf\-5|g\-mo|go(\.w|od)|gr(ad|un)|haie|hcit|hd\-(m|p|t)|hei\-|hi(pt|ta)|hp( i|ip)|hs\-c|ht(c(\-| |_|a|g|p|s|t)|tp)|hu(aw|tc)|i\-(20|go|ma)|i230|iac( |\-|\/)|ibro|idea|ig01|ikom|im1k|inno|ipaq|iris|ja(t|v)a|jbro|jemu|jigs|kddi|keji|kgt( |\/)|klon|kpt |kwc\-|kyo(c|k)|le(no|xi)|lg( g|\/(k|l|u)|50|54|\-[a-w])|libw|lynx|m1\-w|m3ga|m50\/|ma(te|ui|xo)|mc(01|21|ca)|m\-cr|me(rc|ri)|mi(o8|oa|ts)|mmef|mo(01|02|bi|de|do|t(\-| |o|v)|zz)|mt(50|p1|v )|mwbp|mywa|n10[0-2]|n20[2-3]|n30(0|2)|n50(0|2|5)|n7(0(0|1)|10)|ne((c|m)\-|on|tf|wf|wg|wt)|nok(6|i)|nzph|o2im|op(ti|wv)|oran|owg1|p800|pan(a|d|t)|pdxg|pg(13|\-([1-8]|c))|phil|pire|pl(ay|uc)|pn\-2|po(ck|rt|se)|prox|psio|pt\-g|qa\-a|qc(07|12|21|32|60|\-[2-7]|i\-)|qtek|r380|r600|raks|rim9|ro(ve|zo)|s55\/|sa(ge|ma|mm|ms|ny|va)|sc(01|h\-|oo|p\-)|sdk\/|se(c(\-|0|1)|47|mc|nd|ri)|sgh\-|shar|sie(\-|m)|sk\-0|sl(45|id)|sm(al|ar|b3|it|t5)|so(ft|ny)|sp(01|h\-|v\-|v )|sy(01|mb)|t2(18|50)|t6(00|10|18)|ta(gt|lk)|tcl\-|tdg\-|tel(i|m)|tim\-|t\-mo|to(pl|sh)|ts(70|m\-|m3|m5)|tx\-9|up(\.b|g1|si)|utst|v400|v750|veri|vi(rg|te)|vk(40|5[0-3]|\-v)|vm40|voda|vulc|vx(52|53|60|61|70|80|81|83|85|98)|w3c(\-| )|webc|whit|wi(g |nc|nw)|wmlb|wonu|x700|yas\-|your|zeto|zte\-/i', substr( $useragent, 0, 4 ) );
-		}
-
-		/**
-		 * is_desktop.
-		 *
-		 * @version 1.3.6
-		 * @since   1.3.6
-		 *
-		 * @return bool
-		 */
-		function is_desktop() {
-			return ! $this->is_mobile();
-		}
-
-		/**
-		 * load_plugin_by_device_type.
-		 *
-		 * @version 1.3.6
-		 * @since   1.3.6
-		 *
-		 * @param $is_allowed
-		 *
-		 * @return bool
-		 */
-		function load_plugin_by_device_type( $is_allowed ) {
-			if ( empty( $device_types_allowed = get_option( 'ttt_pnwc_opt_allowed_device_types', array() ) ) ) {
-				return $is_allowed;
-			}
-			foreach ( $device_types_allowed as $device_allowed ) {
-				if ( call_user_func( array( $this, 'is_' . $device_allowed ) ) ) {
-					return $is_allowed;
-				}
-			}
-			return false;
-		}
-
-		/**
-		 * admin_style.
-		 *
-		 * @version 1.5.5
-		 * @since   1.0.0
-		 */
-		public function admin_style() {
-			if ( 'ttt-pnwc' !== filter_input( INPUT_GET, 'tab' ) || 'wc-settings' !== filter_input( INPUT_GET, 'page' ) ) {
+		public function print_hiding_script() {
+			if ( '' === $this->get_hidden_notices_selector() || ! Restrictive_Loading::is_allowed_to_load() ) {
 				return;
 			}
-			?>
-            <style>
-                .ttt-wpan-premium {
-                    background: #e8e8e8;
-                    padding: 5px 10px 7px 8px;
-                    color: #888;
-                    font-size: 13px;
-                    vertical-align: middle;
-                    /*margin: 0 0 0 10px;*/
-                }
-            </style>
-			<?php
+			wp_print_inline_script_tag(
+				'(function(w,d,a,r){' .
+					'if(a.length&&a.indexOf(new RegExp(r,"i").test(navigator.userAgent)?"mobile":"desktop")<0){return;}' .
+					'd.classList.add("ttt-pnwc-js");' .
+					'w.addEventListener("load",function(){setTimeout(function(){if(!w.ttt_pnwc_ready){d.classList.remove("ttt-pnwc-js");}},3000);});' .
+				'})(window,document.documentElement,' . wp_json_encode( $this->get_allowed_device_types() ) . ',' . wp_json_encode( self::MOBILE_REGEX ) . ');',
+				array( 'id' => 'ttt-pnwc-hiding' )
+			);
+		}
+
+		/**
+		 * Phones, as told by their browser. The check runs in the browser, so it also works with a page cache.
+		 *
+		 * @since 2.0.0
+		 */
+		const MOBILE_REGEX = 'android.+mobile|iphone|ipod|blackberry|bb\d+.+mobile|iemobile|windows phone|windows ce|opera m(ob|in)i|mobile.+firefox|webos|palm|symbian|kindle|fennec|maemo|silk.+mobile';
+
+		/**
+		 * get_allowed_device_types.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return array Empty for all devices.
+		 */
+		function get_allowed_device_types() {
+			return array_values( array_intersect( (array) get_option( 'ttt_pnwc_opt_allowed_device_types', array() ), array( 'mobile', 'desktop' ) ) );
+		}
+
+		/**
+		 * How each notice type is shown: "popup" or "corner".
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return array
+		 */
+		function get_display_types() {
+			$result = array();
+			foreach ( array( 'error', 'success', 'info' ) as $type ) {
+				$display         = apply_filters( 'ttt_pnwc_display_type', get_option( 'ttt_pnwc_opt_display', 'popup' ), $type );
+				$result[ $type ] = 'corner' === $display ? 'corner' : 'popup';
+			}
+			return $result;
 		}
 
 		/**
@@ -366,51 +387,6 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		}
 
 		/**
-		 * Adds query string on admin settings regarding free plugin.
-		 *
-		 * @version 1.5.5
-		 * @since 1.0.2
-		 */
-		public function add_license_query_string_on_admin_settings() {
-			if (
-				! is_admin() ||
-				true !== apply_filters( 'ttt_pnwc_license_data', true, 'is_free' ) ||
-				'wc-settings' !== filter_input( INPUT_GET, 'page' ) ||
-				'ttt-pnwc' !== filter_input( INPUT_GET, 'tab' ) ||
-				'free' === filter_input( INPUT_GET, 'license' )
-			) {
-				return;
-			}
-
-			$new_url = add_query_arg(
-				array( 'license' => 'free' ),
-				'admin.php?page=wc-settings&tab=ttt-pnwc'
-			);
-
-			$section = filter_input( INPUT_GET, 'section' );
-			if ( ! empty( $section ) ) {
-				$new_url = add_query_arg(
-					array( 'section' => sanitize_key( $section ) ),
-					$new_url
-				);
-			}
-
-			wp_safe_redirect( admin_url( $new_url ), 301 );
-			exit;
-		}
-
-		/**
-		 * Sets wp admin notices.
-		 *
-		 * @version 1.0.2
-		 * @since 1.0.2
-		 */
-		private function set_wp_admin_notices() {
-			$notices = new Notices();
-			$notices->init();
-		}
-
-		/**
 		 * Sets admin.
 		 *
 		 * @version 1.0.1
@@ -436,7 +412,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		 */
 		public function add_action_links( $links ) {
 			$mylinks = array(
-				'<a href="' . admin_url( 'admin.php?page=wc-settings&tab=ttt-pnwc' ) . '">Settings</a>',
+				'<a href="' . admin_url( 'admin.php?page=wc-settings&tab=ttt-pnwc' ) . '">' . esc_html__( 'Settings', 'popup-notices-for-woocommerce' ) . '</a>',
 			);
 
 			//if ( true === apply_filters( 'ttt_pnwc_license_data', true, 'is_free') ) {
@@ -449,8 +425,8 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 
 		/**
 		 * Adds scripts.
-         *
-		 * @version 1.5.5
+		 *
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function add_scripts() {
@@ -469,7 +445,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 			wp_enqueue_style( 'ttt-pnwc' );
 
 			// Font Awesome.
-			$font_awesome_opt = get_option( 'ttt_pnwc_opt_fa', 'yes' );
+			$font_awesome_opt = get_option( 'ttt_pnwc_opt_fa', Install::get_default( 'ttt_pnwc_opt_fa' ) );
 			if ( filter_var( $font_awesome_opt, FILTER_VALIDATE_BOOLEAN ) !== false ) {
 				wp_register_style( 'ttt-pnwc-font-awesome', $this->get_font_awesome_css_url(), array(), $css_ver );
 				wp_enqueue_style( 'ttt-pnwc-font-awesome' );
@@ -483,7 +459,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 				'ttt_pnwc_micromodal'
 			), $js_ver, true );
 			wp_enqueue_script( 'ttt-pnwc' );
-			wp_add_inline_script( 'ttt-pnwc', 'const ttt_pnwc_info = ' . json_encode( apply_filters( 'ttt_pnwc_localize_script', array(
+			wp_add_inline_script( 'ttt-pnwc', 'const ttt_pnwc_info = ' . wp_json_encode( apply_filters( 'ttt_pnwc_localize_script', array(
 					'themeURI'           => get_theme_file_uri(),
 					'pluginURL'          => untrailingslashit( plugin_dir_url( $this->plugin_info['path'] ) ),
 					'icon_default_class' => 'default-icon',
@@ -492,30 +468,21 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 					'success_icon_class' => '',
 					'click_inside_close' => get_option( 'ttt_pnwc_opt_click_inside_close', 'no' ),
 					'modulesRequired'    => apply_filters( 'ttt_pnwc_frontend_js_modules_required', array() )
-				) ) ), 'before'
+				) ), JSON_HEX_TAG ), 'before'
 			);
 		}
 
 		/**
 		 * get_font_awesome_css_url.
 		 *
-		 * Returns the Font Awesome stylesheet URL based on the configured source.
+		 * Font Awesome 6.4.2 comes with the plugin. Nothing is loaded from other servers.
 		 *
-		 * @version 1.5.5
+		 * @version 2.0.0
 		 * @since   1.5.5
 		 *
 		 * @return string
 		 */
 		public function get_font_awesome_css_url() {
-			$font_awesome_cdn_urls = array(
-				'cdn'        => 'https://use.fontawesome.com/releases/v6.4.2/css/all.css',
-				// jsDelivr's @6 alias always serves the latest 6.x release; use.fontawesome.com no longer provides a "latest" URL.
-				'cdn_latest' => 'https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6/css/all.min.css',
-			);
-			$source = get_option( 'ttt_pnwc_opt_fa_source', 'local' );
-			if ( isset( $font_awesome_cdn_urls[ $source ] ) ) {
-				return $font_awesome_cdn_urls[ $source ];
-			}
 			return $this->get_plugin_url() . 'assets/vendor/fontawesome/css/all.min.css';
 		}
 
@@ -538,7 +505,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		/**
 		 * Passes admin settings to JS.
 		 *
-		 * @version 1.5.6
+		 * @version 2.0.0
 		 * @since   1.0.2
 		 *
 		 * @param $data
@@ -553,7 +520,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 		    // Notice Types
 			$data['types'] = array(
 				'error'   => get_option( 'ttt_pnwc_opt_type_error_enable', 'yes' ),
-				'info'    => get_option( 'ttt_pnwc_opt_type_info_enable', 'yes' ),
+				'info'    => get_option( 'ttt_pnwc_opt_type_info_enable', Install::get_default( 'ttt_pnwc_opt_type_info_enable' ) ),
 				'success' => get_option( 'ttt_pnwc_opt_type_success_enable', 'yes' ),
 			);
 
@@ -563,8 +530,39 @@ if ( ! class_exists( 'WPFactory\PNWC\Core' ) ) {
 			// Ignored Messages
 			$ignored_messages_field               = html_entity_decode( get_option( 'ttt_pnwc_opt_ignore_msg_field', '<p></p>' ) );
 			$data['ignored_msg']['field']         = ! empty( $ignored_messages_field ) ? explode( "\n", str_replace( "\r", "", $ignored_messages_field ) ) : '';
-			$data['ignored_msg']['search_method'] = get_option( 'ttt_pnwc_opt_ignore_search_method', 'full_comparison' );
+			$data['ignored_msg']['search_method'] = get_option( 'ttt_pnwc_opt_ignore_search_method', Install::get_default( 'ttt_pnwc_opt_ignore_search_method' ) );
 			$data['ignored_msg']['regex_flags']   = get_option( 'ttt_pnwc_opt_ignore_msg_regex_f', 'i' );
+
+			// Notices of blocks and of other plugins
+			$data['selectors'] = array();
+			foreach ( array( 'error', 'success', 'info' ) as $type ) {
+				$data['selectors'][ $type ] = array(
+					'block' => $this->get_block_notice_selector( $type ),
+					'extra' => $this->get_extra_notice_selector( $type ),
+				);
+			}
+			$data['hidden_selector'] = $this->get_hidden_notices_selector();
+
+			// Devices
+			$data['devices']       = $this->get_allowed_device_types();
+			$data['mobile_regex']  = self::MOBILE_REGEX;
+
+			// Popup or corner message
+			$data['display'] = $this->get_display_types();
+			$data['corner']  = array(
+				'position' => sanitize_html_class( get_option( 'ttt_pnwc_opt_corner_position', 'bottom-right' ) ),
+				'time'     => max( 0, (float) get_option( 'ttt_pnwc_opt_corner_time', 6 ) ),
+			);
+
+			// Texts
+			$data['texts'] = array(
+				'close'          => __( 'Close', 'popup-notices-for-woocommerce' ),
+				'messages'       => __( 'Shop messages', 'popup-notices-for-woocommerce' ),
+				'sample_success' => __( 'This is a success message.', 'popup-notices-for-woocommerce' ),
+				'sample_error'   => __( 'This is an error message.', 'popup-notices-for-woocommerce' ),
+				'sample_info'    => __( 'This is an info message.', 'popup-notices-for-woocommerce' ),
+				'sample_link'    => __( 'Messages can also have <a href="#">links</a>.', 'popup-notices-for-woocommerce' ),
+			);
 
 			return $data;
 		}

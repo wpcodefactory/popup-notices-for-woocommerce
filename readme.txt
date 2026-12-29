@@ -2,53 +2,63 @@
 Contributors: wpcodefactory, omardabbas, karzin, anbinder, kousikmukherjeeli
 Tags: popup,notices,woocommerce,notice,modal
 Requires at least: 6.1
-Tested up to: 7.1
+Tested up to: 7.2
 Stable tag: 1.5.8
 Requires PHP: 5.6.0
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
-Make your WooCommerce Notices (sucess, info, and error) more visible to your customers by turning them into popups
+Show WooCommerce notices (success, info and error) as popups or corner messages, so customers never miss them. For classic and block themes.
 
 == Description ==
 
 > “Super plugin and support: Best woocommerce notifications plugin, super support, Pablo is the top of the developer” – ⭐⭐⭐⭐⭐  [giuliano61](https://wordpress.org/support/topic/super-plugin-and-support-11/)
 
-[Main Page](https://wpfactory.com/item/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Main Page**") |  [Support Forum](https://wpfactory.com/support/item/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Support Forum**") | [Documentation & How to](https://wpfactory.com/docs/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Documentation & How to**") | [Demo](https://popupnotices.instawp.xyz/)
+[Main Page](https://wpfactory.com/item/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Main Page**") |  [Support Forum](https://wpfactory.com/support/item/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Support Forum**") | [Documentation & How to](https://wpfactory.com/docs/popup-notices-added-to-cart-checkout/?utm_source=wporg&utm_medium=organic&utm_campaign=readme "**Documentation & How to**") | [Demo](https://popupnotices.instawp.xyz/)
 
-WooCommerce has a built-in notices feature that appears on your store in difference cases, they used to show important messages for customers, like:
+WooCommerce shows notices in your store to tell customers something important, like:
 
 * Product X has been added to your cart (Product notice)
 * Product X removed. Undo? (Cart notice)
 * Have a coupon? Click here to enter your code (Checkout notice)
 * X is a required field (checkout)
 
-And so on...
+In many themes these notices are easy to miss, above all on phones: the customer clicks the button and nothing seems to happen.
 
-And sometimes, depending on the theme, they get so discreet customers don't see it or there are cases where they are just too ugly.
-
-Our plugin **Popup Notices for WooCommercee** turns these WooCommerce Notices into beautiful Popups that will be noticed by your customers.
+**Popups for WooCommerce** shows them as a popup or as a small message in the corner of the screen, right where your customers look.
 
 ## 🚀 Main Features: FREE Version##
 
-### 🚀 Turn Woo Notices into Popups ###
+### 🚀 Notices as Popups ###
 
-When you add/remove product to the cart, WooCommerce will show a plain text  notice, with this plugin, you can change this simple text into an interactive popup.
+Error, success and info notices open in a popup. Choose which types you want.
 
-### 🚀 Remove Woo Default Notices ###
+### 🚀 Corner Messages ###
 
-The plugin allows you to choose removing the default notices (by Woo) if you're showing them in a popup, or keep both. This can be customized by each notice type (success, error, info).
+Prefer something lighter? Show notices as small messages in a corner of the screen. They go away by themselves, but errors stay until the customer closes them.
 
-### 🚀 AJAX Support ###
+### 🚀 Classic Themes, Block Themes, Cart and Checkout Blocks ###
 
-These popups won't require a page reload, the plugin will show the popup on the same page to maintain a seamless experience for your customers.
+Works with the notices of classic themes and of block themes, and with the Cart and Checkout blocks. Messages next to a checkout field stay at their field.
 
-### 🚀 Display Options ###
+### 🚀 Without Page Reload ###
 
-* Show the popups on desktop, mobile, or both
-* Show popups for any notice type: Error, Success, Info, or all of them
-* Hide default WooCommerce notices when the related popup is enabled 
-* Control how to close the popup (clicking outside, clicking inside)
+Notices that appear without a page reload are shown too, for example a wrong coupon code or an order that cannot be placed.
+
+### 🚀 Notices of Other Plugins ###
+
+Add the CSS selector of another plugin's notice, and it opens as a popup as well.
+
+### 🚀 Hide the Normal Notices ###
+
+Hide the notice on the page when its popup opens, for each type. If no popup opens, the normal notice stays visible, so no message gets lost.
+
+### 🚀 More Options ###
+
+* Popups on phones, on computers and tablets, or on all devices
+* Messages that never open a popup
+* Closing the popup with a click next to it, or on a link in it
+* Works with the keyboard and with screen readers
 ___
 
 > “Shows more beautiful messages: I had a problem with users who did not notice the error messages and now it explodes on the screen and does not go unnoticed.” – ⭐⭐⭐⭐⭐ [Luiz Sobral](https://wordpress.org/support/topic/shows-more-beautiful-messages/)
@@ -61,27 +71,32 @@ ___
 
 To go further and beyond these options, we have [a premium version](https://wpfactory.com/item/popup-notices-for-woocommerce/?utm_source=wporg&utm_medium=organic&utm_campaign=readme) which unlocks more advanced features like:
 
-### 🏆 Styling Options  ###
+### 🏆 Added to Cart Popup ###
 
-Customize the style (colors, position, appearance) of the different popups using your theme Customizer.
+After a customer adds something to the cart, the popup shows the product with its photo and price, buttons for the cart, the checkout and to continue shopping, and suggested products: cross-sells or related products.
 
-Utilize icons from FontAwesome to show different icons on popups.
+### 🏆 Popup or Corner Message for Each Type ###
 
-### 🏆 Play Audio on Popup ###
-Create more engaging experience by playing any sound of your choice when the popup opens or closes.
+For example a popup for errors and a corner message for the rest.
 
-### 🏆 Customize Messages ###
-Customize WooCommerce messages modifying or adding more content after or before them
+### 🏆 Your Own Style ###
 
-### 🏆 Advanced Display Options ###
+Set the colors, sizes, position, icons and close buttons in the Customizer, with a live preview.
 
-**Prevent Page Scrolling**: Disable page scrolling on AJAX notices
-**Restrictive Loading**: Load the plugin at some specific moment or place, like only on Cart or Checkout
-**Auto-Close**: Auto-close the popup after x seconds
+### 🏆 Change Messages ###
+
+Change the text of WooCommerce messages, add content before or after them, or remove them.
+
+### 🏆 More Control ###
+
+* Close popups after some seconds, only for the notice types you choose
+* Popups on chosen pages only, like the cart or the checkout
+* A notice after adding a product to the cart from a shop page
+* Do not repeat a popup with the same message
+* Play a sound when a popup opens or closes
 
 ### 🏆 Premium Support  ###
 
-And much more.
 ___
 ## 💯 Why WPFactory?##
 
@@ -124,11 +139,14 @@ ___
 
 == Frequently Asked Questions ==
 
-= What popups/notices I can control with this plugin? =
-These popups replace the generic WooCommerce notices, providing a richer user experience and ensuring customers are aware that their selected items have successfully been added to the cart.
+= Which notices can I show as popups? =
+All error, success and info notices of WooCommerce, in classic and block themes. You can also add notices of other plugins with their CSS selector.
 
 = Can I still use the standard WooCommerce notifications if I install this plugin? =
 Yes, the plugin gives you full flexibility to either retain or remove the standard WooCommerce notifications. You have the option to display all messages as popups to enhance visibility and user engagement.
+
+= Does it work with block themes and with the Cart and Checkout blocks? =
+Yes. You can turn this off with the "Block themes and checkout" option.
 
 = Does the plugin support AJAX "Add to Cart" notices? =
 Yes, the plugin displays WooCommerce notices from AJAX requests without a page reload. Showing the "Add to Cart" notice on archive pages is available in the Pro version.
@@ -155,7 +173,7 @@ Yes, the plugin displays WooCommerce notices from AJAX requests without a page r
 4. After the installation is complete, click “Activate”.
 
 **Post-Activation:**
-Once activated, access the plugin's settings by navigating to “WooCommerce > Settings” and look for the relevant tab.
+Once activated, access the plugin's settings at “WPFactory > Popups”.
 
 == Screenshots ==
 
@@ -164,6 +182,24 @@ Once activated, access the plugin's settings by navigating to “WooCommerce > S
 3. An example of a WooCommerce Notice info on the Popup
 
 == Changelog ==
+
+= 2.0.0 - Not released yet =
+* New - Popups for the notices of block themes and of the Cart and Checkout blocks. Can be turned off with the "Block themes and checkout" option.
+* New - Corner messages: show notices as small messages in a corner of the screen.
+* New - Notices of other plugins and themes can open as popups, with their CSS selector.
+* New - A hidden notice stays visible on the page when no popup opens for it, so customers never miss a message.
+* New - A wrong coupon code opens a popup in the latest WooCommerce versions too.
+* New - Settings page with tabs, cards and shorter texts.
+* Fix - The popup opened again for each notice of the page, and each time started its sounds again.
+* Fix - An empty line in the "Ignored messages" option stopped all popups when messages are compared by a part or by a regular expression.
+* Fix - The "Ignored messages" option showed a different way to compare than the one in use, until the settings were saved.
+* Fix - Popups on chosen devices did not work with page caching.
+* Fix - The popup has a name for screen readers, and the focus is visible for customers who use the keyboard.
+* Fix - Saving the settings in the free version turned off options of the Pro version.
+* Dev - Micromodal and Font Awesome are always loaded from your own site. The options to load them from other servers are removed.
+* Dev - Declared compatibility with the Cart and Checkout blocks.
+* Dev - New filters: `ttt_pnwc_display_type`, `ttt_pnwc_notice_selector`.
+* Tested up to: 7.2.
 
 = 1.5.8 - 23/11/2026 =
 * WC tested up to: 11.3.
@@ -465,24 +501,4 @@ PHP dependencies are managed with Composer, see the included `composer.json` fil
 
 == External services ==
 
-This plugin can load assets from third-party CDNs. By default, everything is loaded locally from your own server and no external services are contacted. A CDN is only used when the corresponding option is explicitly set in the plugin settings (WooCommerce > Settings > Popup Notices).
-
-= Font Awesome CDN =
-
-Used to load the Font Awesome stylesheet and fonts that render the popup icons.
-
-When the "Load FontAwesome" option is enabled and "Font Awesome source" is set to a CDN option, the visitor's browser downloads the CSS and font files from `use.fontawesome.com` (or from `cdn.jsdelivr.net` for the "CDN (latest 6.x version)" source). The CDN may log standard technical data such as the visitor's IP address, browser user agent and the referring page. The plugin itself does not send any personal data.
-
-Font Awesome is a service provided by Fonticons, Inc. - license: https://fontawesome.com/license/free - privacy policy: https://fontawesome.com/privacy
-
-jsDelivr is a service provided by Prospect One - terms: https://www.jsdelivr.com/terms - privacy policy: https://www.jsdelivr.com/privacy-policy-jsdelivr-net
-
-= Micromodal CDN =
-
-Used to load the micromodal library that powers the popups.
-
-When the "Micromodal loading method" option is set to an external value, the visitor's browser downloads the library from `unpkg.com` or `fastly.jsdelivr.net`. The CDN may log standard technical data such as the visitor's IP address, browser user agent and the referring page. The plugin itself does not send any personal data.
-
-unpkg runs on Cloudflare's network - terms: https://www.cloudflare.com/website-terms/ - privacy policy: https://www.cloudflare.com/privacypolicy/
-
-jsDelivr is a service provided by Prospect One - terms: https://www.jsdelivr.com/terms - privacy policy: https://www.jsdelivr.com/privacy-policy-jsdelivr-net
+This plugin loads all its files from your own site. It does not contact any external service in your store.

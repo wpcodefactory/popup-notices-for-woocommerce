@@ -69,6 +69,9 @@ $ttt_pnwc_autoloader->add_namespace( 'WPFactory\PNWC', plugin_dir_path( __FILE__
 do_action( 'pnwc_autoloader', $ttt_pnwc_autoloader ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- The Pro version registers its namespace through this hook, so renaming it would break it.
 $ttt_pnwc_autoloader->init();
 
+// New stores start with better defaults.
+register_activation_hook( __FILE__, array( '\WPFactory\PNWC\Install', 'on_activation' ) );
+
 // Starts plugin.
 $plugin = \WPFactory\PNWC\Core::instance();
 $plugin->setup( array(

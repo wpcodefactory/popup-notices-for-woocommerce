@@ -2,7 +2,7 @@
 /**
  * Pop-up Notices for WooCommerce (TTT) - Modal
  *
- * @version 1.5.6
+ * @version 2.0.0
  * @since   1.0.0
  * @author  WPFactory
  */
@@ -54,43 +54,27 @@ if ( ! class_exists( 'WPFactory\PNWC\Modal' ) ) {
 		/**
 		 * Adds modal scripts
 		 *
-		 * @version 1.5.5
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function add_modal_scripts() {
 			if ( ! Restrictive_Loading::is_allowed_to_load() ) {
 				return;
 			}
-			$plugin                    = \WPFactory\PNWC\Core::instance();
-			$micromodal_loading_method = get_option( 'ttt_pnwc_opt_micromodal_load_method', 'locally' );
-			$micromodal_path           = false;
-			$js_ver                    = null;
+			// Micromodal comes with the plugin. Nothing is loaded from other servers.
+			$plugin  = \WPFactory\PNWC\Core::instance();
+			$suffix  = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
+			$js_file = 'assets/vendor/micromodal/micromodal' . $suffix . '.js';
+			$js_ver  = gmdate( 'ymd-Gis', filemtime( $plugin->get_plugin_dir() . $js_file ) );
 
-			switch ( $micromodal_loading_method ) {
-				case 'externally':
-					$micromodal_path = 'https://unpkg.com/micromodal/dist/micromodal.min.js';
-					break;
-				case 'externally_jsdelivr':
-					$micromodal_path = 'https://fastly.jsdelivr.net/npm/micromodal/dist/micromodal.min.js';
-					break;
-				default:
-					$suffix          = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
-					$plugin_url      = $plugin->get_plugin_url();
-					$plugin_dir      = $plugin->get_plugin_dir();
-					$js_file         = 'micromodal' . $suffix . '.js';
-					$js_ver          = gmdate( "ymd-Gis", filemtime( $plugin_dir . 'assets/vendor/micromodal/' . $js_file ) );
-					$micromodal_path = $plugin_url . 'assets/vendor/micromodal/' . $js_file;
-					break;
-			}
-
-			wp_register_script( 'ttt_pnwc_micromodal', $micromodal_path, array( 'jquery' ), $js_ver, true );
+			wp_register_script( 'ttt_pnwc_micromodal', $plugin->get_plugin_url() . $js_file, array( 'jquery' ), $js_ver, true );
 			wp_enqueue_script( 'ttt_pnwc_micromodal' );
 		}
 
 		/**
 		 * Adds modal html
 		 *
-		 * @version 1.1.0
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function add_modal_html() {
@@ -101,6 +85,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Modal' ) ) {
 			$default_template = $template_obj->get_default_template();
 			$template         = apply_filters( 'ttt_pnwc_modal_template', $default_template );
 			$template         = $template_obj->replace_template_variables( $template );
+			$template         = $template_obj->add_accessible_name( $template );
 			echo wp_kses( $template, wp_kses_allowed_html( 'post' ) );
 		}
 	}

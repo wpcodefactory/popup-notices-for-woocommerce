@@ -2,7 +2,7 @@
 /**
  * Pop-up Notices for WooCommerce (TTT) - Admin Settings
  *
- * @version 1.5.6
+ * @version 2.0.0
  * @since   1.0.0
  * @author  WPFactory
  */
@@ -18,25 +18,46 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 	class Admin_Settings extends \WC_Settings_Page {
 
 		/**
+		 * Settings cards that are not on the General tab.
+		 *
+		 * @since 2.0.0
+		 */
+		const TABS = array(
+			'ttt_pnwc_opt_atc_popup'                => 'added_to_cart',
+			'ttt_pnwc_opt_ajax_add_to_cart_notice'  => 'added_to_cart',
+			'ttt_pnwc_opt_ignore_msg'               => 'messages',
+			'ttt_pnwc_opt_style'                    => 'style',
+			'ttt_pnwc_opt_audio'                    => 'style',
+			'ttt_pnwc_opt_fa_opts'                  => 'style',
+			'ttt_pnwc_opt_other_notices'            => 'compatibility',
+			'ttt_pnwc_opt_restrictive_loading'      => 'advanced',
+			'ttt_pnwc_opt_cookie'                   => 'advanced',
+			'ttt_pnwc_opt_scroll'                   => 'advanced',
+		);
+
+		/**
 		 * Setup settings class
 		 *
-		 * @version 1.4.3
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 */
 		public function __construct() {
 			$this->id    = 'ttt-pnwc';
-			$this->label = __( 'Pop-up Notices', 'popup-notices-for-woocommerce' );
+			$this->label = __( 'Popups', 'popup-notices-for-woocommerce' );
 
 			add_filter( 'woocommerce_settings_tabs_array', array( $this, 'add_settings_page' ), 20 );
 			add_action( 'woocommerce_settings_' . $this->id, array( $this, 'output' ) );
 			add_action( 'woocommerce_settings_save_' . $this->id, array( $this, 'save' ) );
-			add_action( 'woocommerce_sections_' . $this->id, array( $this, 'output_sections' ) );
 			add_filter( 'ttt_pnwc_settings_general', array( $this, 'handle_admin_license_settings' ), PHP_INT_MAX );
 			add_filter( 'ttt_pnwc_settings_compatibility', array( $this, 'handle_admin_license_settings' ), PHP_INT_MAX );
 			add_filter( 'ttt_pnwc_settings_messages', array( $this, 'handle_admin_license_settings' ), PHP_INT_MAX );
 
 			// Allow regex values using allow_raw_values
 			add_filter( 'woocommerce_admin_settings_sanitize_option', array( $this, 'sanitize_raw_values' ), 10, 3 );
+
+			// The bar at the top and the style
+			add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_admin_files' ) );
+			add_action( 'all_admin_notices', array( $this, 'output_header' ), 0 );
 		}
 
 		/**
@@ -60,9 +81,21 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		}
 
 		/**
-		 * Handles admin settings regarding free plugin
+		 * is_free.
 		 *
-		 * @version 1.3.2
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return bool
+		 */
+		function is_free() {
+			return true === apply_filters( 'ttt_pnwc_license_data', '', 'is_free' );
+		}
+
+		/**
+		 * Locks the Pro options in the free version.
+		 *
+		 * @version 2.0.0
 		 * @since   1.0.2
 		 *
 		 * @param $settings
@@ -70,37 +103,21 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		 * @return mixed
 		 */
 		public function handle_admin_license_settings( $settings ) {
-			if ( true !== apply_filters( 'ttt_pnwc_license_data', '', 'is_free' ) ) {
+			if ( ! $this->is_free() ) {
 				return $settings;
 			}
-
-			// Add info on premium sections
-			$premium_sections = wp_list_filter( $settings, array( 'premium_section' => true ) );
-			foreach ( $premium_sections as $key => $section ) {				
-				//$settings[ $key ]['desc'] = empty( $settings[ $key ]['desc'] ) ? $premium_info : $settings[ $key ]['desc'] . '  ' . $premium_info;
-			}
-
-			// Disable premium fields
-			$fields = wp_list_filter( $settings, array( 'premium_field' => true ) );
-			foreach ( $fields as $key => $field ) {
-				if ( $field['type'] == 'text' || $field['type'] == 'textarea' ) {
-					$settings[ $key ]['custom_attributes']['readonly'] = apply_filters( 'ttt_pnwc_license_data', '', 'readonly_attribute' );
-				} else {
-					$settings[ $key ]['custom_attributes']['disabled'] = apply_filters( 'ttt_pnwc_license_data', '', 'disabled_attribute' );
+			foreach ( $settings as $key => $field ) {
+				if ( ! empty( $field['premium_field'] ) ) {
+					$settings[ $key ]['custom_attributes']['disabled'] = 'disabled'; // The browser does not send a disabled field.
 				}
 			}
-
-			// Prevent Scrolling
-			$index                                               = key( wp_list_filter( $settings, array( 'id' => 'ttt_pnwc_opt_prevent_scroll' ) ) );
-			$settings[ $index ]['custom_attributes']['disabled'] = apply_filters( 'ttt_pnwc_license_data', '', 'disabled_attribute' );
-
 			return $settings;
 		}
 
 		/**
 		 * Get sections.
 		 *
-		 * @version 1.4.3
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @return array
@@ -108,17 +125,672 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		public function get_sections() {
 			$sections = array(
 				''              => __( 'General', 'popup-notices-for-woocommerce' ),
-				'compatibility' => __( 'Compatibility', 'popup-notices-for-woocommerce' ),
-				'messages' => __( 'Messages', 'popup-notices-for-woocommerce' )
+				'added_to_cart' => __( 'Added to cart', 'popup-notices-for-woocommerce' ),
+				'messages'      => __( 'Messages', 'popup-notices-for-woocommerce' ),
+				'style'         => __( 'Style and sound', 'popup-notices-for-woocommerce' ),
+				'compatibility' => __( 'Other plugins', 'popup-notices-for-woocommerce' ),
+				'advanced'      => __( 'Advanced', 'popup-notices-for-woocommerce' ),
 			);
 			// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce core filter.
 			return apply_filters( 'woocommerce_get_sections_' . $this->id, $sections );
 		}
 
 		/**
+		 * Get the pages for the "Pages" option. The free version does not need the list.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return array
+		 */
+		function get_page_options() {
+			return $this->is_free() ? array() : wp_list_pluck( get_pages( array( 'post_status' => 'publish' ) ), 'post_title', 'ID' );
+		}
+
+		/**
+		 * Get all settings that were on the General section before version 2.0.0.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return array
+		 */
+		function get_general_settings() {
+			return apply_filters( 'ttt_pnwc_settings_general', array(
+
+				array(
+					'name' => __( 'General', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => '',
+					'id'   => 'ttt_pnwc_opt_general',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_enable',
+					'name' => __( 'Popups', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Show WooCommerce notices as popups', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'multiselect',
+					'id' => 'ttt_pnwc_opt_allowed_device_types',
+					'name' => __( 'Devices', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Leave empty to show popups on all devices.', 'popup-notices-for-woocommerce' ),
+					'class' => 'wc-enhanced-select',
+					'options' => array( 'mobile' => __( 'Phones', 'popup-notices-for-woocommerce' ), 'desktop' => __( 'Computers and tablets', 'popup-notices-for-woocommerce' ) ),
+					'default' => array(),
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_general',
+				),
+				array(
+					'name' => __( 'Notices to show', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'Choose which WooCommerce notices customers see as a popup.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_types',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_type_error_enable',
+					'name' => __( 'Errors', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Show error notices', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'For example a missing checkout field.', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_type_success_enable',
+					'name' => __( 'Success', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Show success notices', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'For example "Added to your cart".', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_type_info_enable',
+					'name' => __( 'Info', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Show info notices', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'For example "Have a coupon?" at the checkout. It opens a popup on each visit to the checkout.', 'popup-notices-for-woocommerce' ),
+					'default' => Install::get_default( 'ttt_pnwc_opt_type_info_enable' ),
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_ajax',
+					'name' => __( 'Without page reload', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Also show notices that appear without a page reload', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'For example when the cart is updated or an order cannot be placed.', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_block_notices',
+					'name' => __( 'Block themes and checkout', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Also show notices of block themes and of the Cart and Checkout blocks', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_types',
+				),
+				array(
+					'name' => __( 'Popup or corner message', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'A corner message is a small message at the edge of the screen. Customers can keep shopping without closing it.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_display_opts',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_display',
+					'name' => __( 'Show notices as', 'popup-notices-for-woocommerce' ),
+					'options' => array( 'popup' => __( 'Popup', 'popup-notices-for-woocommerce' ), 'corner' => __( 'Corner message', 'popup-notices-for-woocommerce' ) ),
+					'default' => 'popup',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_display_error',
+					'name' => __( 'Errors', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'options' => array( '' => __( 'Same as above', 'popup-notices-for-woocommerce' ), 'popup' => __( 'Popup', 'popup-notices-for-woocommerce' ), 'corner' => __( 'Corner message', 'popup-notices-for-woocommerce' ) ),
+					'default' => '',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_display_success',
+					'name' => __( 'Success', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'options' => array( '' => __( 'Same as above', 'popup-notices-for-woocommerce' ), 'popup' => __( 'Popup', 'popup-notices-for-woocommerce' ), 'corner' => __( 'Corner message', 'popup-notices-for-woocommerce' ) ),
+					'default' => '',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_display_info',
+					'name' => __( 'Info', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'options' => array( '' => __( 'Same as above', 'popup-notices-for-woocommerce' ), 'popup' => __( 'Popup', 'popup-notices-for-woocommerce' ), 'corner' => __( 'Corner message', 'popup-notices-for-woocommerce' ) ),
+					'default' => '',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_corner_position',
+					'name' => __( 'Corner', 'popup-notices-for-woocommerce' ),
+					'options' => array( 'bottom-right' => __( 'Bottom right', 'popup-notices-for-woocommerce' ), 'bottom-left' => __( 'Bottom left', 'popup-notices-for-woocommerce' ), 'top-right' => __( 'Top right', 'popup-notices-for-woocommerce' ), 'top-left' => __( 'Top left', 'popup-notices-for-woocommerce' ) ),
+					'default' => 'bottom-right',
+				),
+				array(
+					'type' => 'number',
+					'id' => 'ttt_pnwc_opt_corner_time',
+					'name' => __( 'Hide corner messages after', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Seconds. Use 0 to keep them until the customer closes them. Error messages always stay.', 'popup-notices-for-woocommerce' ),
+					'custom_attributes' => array( 'min' => 0, 'step' => 1 ),
+					'default' => 6,
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_display_opts',
+				),
+				array(
+					'name' => __( 'Hide the normal notice', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'The normal notice on the page is hidden when its popup opens. If no popup opens, the notice stays visible, so customers never miss a message.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_notice_hiding',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_hide_error_enable',
+					'name' => __( 'Errors', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Hide error notices on the page', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_hide_success_enable',
+					'name' => __( 'Success', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Hide success notices on the page', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_hide_info_enable',
+					'name' => __( 'Info', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Hide info notices on the page', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_notice_hiding',
+				),
+				array(
+					'name' => __( 'Closing the popup', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => '',
+					'id'   => 'ttt_pnwc_opt_closing',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_click_inside_close',
+					'name' => __( 'Links and buttons', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Close the popup when a link or button in it is clicked', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_prevent_closing_if_clicking_out',
+					'name' => __( 'Click outside', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Keep the popup open when the customer clicks next to it', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => sprintf(
+						/* translators: %1$s: HTML attribute, %2$s: CSS class, %3$s: option name. */
+						__( 'If it still closes, remove %1$s from the %2$s element in the "%3$s" option.', 'popup-notices-for-woocommerce' ),
+						'<code>data-micromodal-close</code>',
+						'<code>ttt-pnwc-overlay</code>',
+						__( 'Popup HTML', 'popup-notices-for-woocommerce' )
+					),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_closing',
+				),
+				array(
+					'name' => __( 'Close by itself', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'The popup closes after some seconds.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_autoclose',
+				),
+				array(
+					'type' => 'number',
+					'id' => 'ttt_pnwc_opt_auto_close_time',
+					'name' => __( 'Close after', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Seconds. Leave empty to keep the popup open.', 'popup-notices-for-woocommerce' ),
+					'custom_attributes' => array( 'min' => 0 ),
+					'default' => '',
+				),
+				array(
+					'type' => 'multiselect',
+					'id' => 'ttt_pnwc_opt_auto_close_types',
+					'name' => __( 'Only for', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Only popups with one of these notices close by themselves. Leave empty for all.', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'Tip: leave errors out, so customers have time to read them.', 'popup-notices-for-woocommerce' ),
+					'class' => 'wc-enhanced-select',
+					'options' => array( 'error' => __( 'Error', 'popup-notices-for-woocommerce' ), 'success' => __( 'Success', 'popup-notices-for-woocommerce' ), 'info' => __( 'Info', 'popup-notices-for-woocommerce' ) ),
+					'default' => Install::get_default( 'ttt_pnwc_opt_auto_close_types' ),
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_autoclose',
+				),
+				array(
+					'name' => __( 'Added to cart popup', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'Shows the product with its photo, the next steps and more products after a customer adds something to the cart.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_atc_popup',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_enable',
+					'name' => __( 'Added to cart popup', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Show the product in the popup', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'Works with and without page reload, and with block themes.', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_atc_popup_title',
+					'name' => __( 'Title', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Leave empty for "Added to your cart".', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_image',
+					'name' => __( 'Product', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Photo', 'popup-notices-for-woocommerce' ),
+					'checkboxgroup' => 'start',
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_price',
+					'name' => __( 'Product', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Quantity and price', 'popup-notices-for-woocommerce' ),
+					'checkboxgroup' => 'end',
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_cart',
+					'name' => __( 'Buttons', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'View cart', 'popup-notices-for-woocommerce' ),
+					'checkboxgroup' => 'start',
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_checkout',
+					'name' => __( 'Buttons', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Checkout', 'popup-notices-for-woocommerce' ),
+					'checkboxgroup' => '',
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_atc_popup_continue',
+					'name' => __( 'Buttons', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Continue shopping', 'popup-notices-for-woocommerce' ),
+					'checkboxgroup' => 'end',
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_atc_popup_products',
+					'name' => __( 'Suggested products', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Cross-sells are set on the "Linked Products" tab of each product.', 'popup-notices-for-woocommerce' ),
+					'options' => array( 'no' => __( 'Do not show', 'popup-notices-for-woocommerce' ), 'cross_sells' => __( 'Cross-sells', 'popup-notices-for-woocommerce' ), 'related' => __( 'Related products', 'popup-notices-for-woocommerce' ), 'both' => __( 'Cross-sells first, then related products', 'popup-notices-for-woocommerce' ) ),
+					'default' => 'cross_sells',
+				),
+				array(
+					'type' => 'number',
+					'id' => 'ttt_pnwc_opt_atc_popup_products_number',
+					'name' => __( 'Number of products', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'custom_attributes' => array( 'min' => 1, 'max' => 6 ),
+					'default' => 3,
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_atc_popup',
+				),
+				array(
+					'name' => __( 'Add to cart on shop pages', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => sprintf(
+						/* translators: %s: link to the WooCommerce products settings page. */
+						__( 'WooCommerce shows no notice when a product is <a href="%s">added to the cart from a shop page without a reload</a>. Turn the notice on here.', 'popup-notices-for-woocommerce' ),
+						esc_url( admin_url( 'admin.php?page=wc-settings&tab=products' ) )
+					),
+					'id'   => 'ttt_pnwc_opt_ajax_add_to_cart_notice',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_ajax_add_to_cart_notice_enable',
+					'name' => __( 'Notice', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Show a notice after adding to the cart from a shop page', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_smart',
+					'name' => __( 'Place of the notice', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Find the place automatically', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'If it does not work, turn it off and use one of the options below.', 'popup-notices-for-woocommerce' ),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_hook',
+					'name' => __( 'Action hook', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Add the place with an action hook of your theme.', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_selector',
+					'name' => __( 'CSS selector', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Add the place with a CSS selector.', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => sprintf(
+						/* translators: %s: CSS selector. */
+						__( 'Try %s first.', 'popup-notices-for-woocommerce' ),
+						'<code>.woocommerce-notices-wrapper</code>'
+					),
+					'default' => '',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_ajax_add_to_cart_notice',
+				),
+				array(
+					'name' => __( 'Ignored messages', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'These messages never open a popup. They stay on the page as normal notices.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_ignore_msg',
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_ignore_search_method',
+					'name' => __( 'Compare', 'popup-notices-for-woocommerce' ),
+					'options' => array( 'partial_comparison' => __( 'Part of the message', 'popup-notices-for-woocommerce' ), 'full_comparison' => __( 'The full message', 'popup-notices-for-woocommerce' ), 'regex' => __( 'Regular expression', 'popup-notices-for-woocommerce' ) ),
+					'default' => Install::get_default( 'ttt_pnwc_opt_ignore_search_method' ),
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_ignore_msg_field',
+					'name' => __( 'Messages to ignore', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'For "The full message", add it exactly as it is, with its HTML.', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'Add multiple messages on pro version.', 'popup-notices-for-woocommerce' ) . ' ' . __( 'Leave it empty to ignore nothing.', 'popup-notices-for-woocommerce' ),
+					'allow_raw_values' => true,
+					'premium_multiline_field' => true,
+					'css' => 'width:100%',
+					'default' => '<p></p>',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_ignore_msg_regex_f',
+					'name' => __( 'Regular expression flags', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Only for "Regular expression".', 'popup-notices-for-woocommerce' ),
+					'default' => 'i',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_ignore_msg',
+				),
+				array(
+					'name' => __( 'Style', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'Colors, sizes, icons and close buttons of the popup.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_style',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_style_enabled',
+					'name' => __( 'Own style', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => sprintf(
+						/* translators: %s: link to the Customizer. */
+						__( 'Use the style set in the <a href="%s">Customizer</a>', 'popup-notices-for-woocommerce' ),
+						esc_url( add_query_arg( array( 'autofocus[panel]' => 'ttt_pnwc' ), admin_url( 'customize.php' ) ) )
+					),
+					'default' => 'yes',
+				),
+				array(
+					'type' => 'textarea',
+					'id' => 'ttt_pnwc_opt_modal_template',
+					'name' => __( 'Popup HTML', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'The HTML of the popup. For developers.', 'popup-notices-for-woocommerce' ),
+					'css' => 'min-height:223px;width:100%',
+					'default' => $this->get_default_template(),
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_style',
+				),
+				array(
+					'name' => __( 'Sound', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'Play a sound when the popup opens or closes.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_audio',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_audio_enable',
+					'name' => __( 'Sound', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Play sounds', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_audio_opening',
+					'name' => __( 'When it opens', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Address of the sound file.', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_audio_closing',
+					'name' => __( 'When it closes', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Address of the sound file.', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_audio',
+				),
+				array(
+					'name' => __( 'Icons', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'Font Awesome is an icon set. Turn it on if you use its icons and your theme does not load it already.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_fa_opts',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_fa',
+					'name' => __( 'Font Awesome', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Load Font Awesome', 'popup-notices-for-woocommerce' ),
+					'default' => Install::get_default( 'ttt_pnwc_opt_fa' ),
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_fa_opts',
+				),
+				array(
+					'name' => __( 'Notices of other plugins', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'desc' => __( 'Show notices of other plugins and themes as popups too. Add their CSS selectors, with a comma between them. For example: .my-plugin-notice', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_other_notices',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_selectors_error',
+					'name' => __( 'Errors', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_selectors_success',
+					'name' => __( 'Success', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'text',
+					'id' => 'ttt_pnwc_opt_selectors_info',
+					'name' => __( 'Info', 'popup-notices-for-woocommerce' ),
+					'default' => '',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_other_notices',
+				),
+				array(
+					'name' => __( 'Where popups work', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'Use popups on some pages only. Leave both empty for the whole shop.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_restrictive_loading',
+				),
+				array(
+					'type' => 'multiselect',
+					'id' => 'ttt_pnwc_opt_restrictive_loading_pages',
+					'name' => __( 'Pages', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'class' => 'wc-enhanced-select',
+					'options' => $this->get_page_options(),
+					'default' => '',
+				),
+				array(
+					'type' => 'multiselect',
+					'id' => 'ttt_pnwc_opt_restrictive_loading_conditionals',
+					'name' => __( 'Types of page', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'For example all product pages.', 'popup-notices-for-woocommerce' ),
+					'class' => 'wc-enhanced-select',
+					'options' => apply_filters( 'ttt_pnwc_conditionals_options', array() ),
+					'default' => '',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_restrictive_loading',
+				),
+				array(
+					'name' => __( 'Repeated messages', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => __( 'Remembers messages in a cookie, so the same popup does not open again and again.', 'popup-notices-for-woocommerce' ),
+					'id'   => 'ttt_pnwc_opt_cookie',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_cookie_enabled',
+					'name' => __( 'Repeated messages', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Do not repeat a popup with the same message', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'number',
+					'id' => 'ttt_pnwc_opt_cookie_time',
+					'name' => __( 'Hours', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'For how long a message is remembered.', 'popup-notices-for-woocommerce' ),
+					'custom_attributes' => array( 'step' => '.01' ),
+					'default' => 0.5,
+				),
+				array(
+					'type' => 'select',
+					'id' => 'ttt_pnwc_opt_cookie_msg_origin',
+					'name' => __( 'Messages', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'options' => array( 'static' => __( 'From a page load', 'popup-notices-for-woocommerce' ), 'dynamic' => __( 'Without page reload', 'popup-notices-for-woocommerce' ), 'all' => __( 'All', 'popup-notices-for-woocommerce' ) ),
+					'default' => 'static',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_cookie',
+				),
+				array(
+					'name' => __( 'Scrolling', 'popup-notices-for-woocommerce' ),
+					'type' => 'title',
+					'premium_section' => true,
+					'desc' => '',
+					'id'   => 'ttt_pnwc_opt_scroll',
+				),
+				array(
+					'type' => 'checkbox',
+					'id' => 'ttt_pnwc_opt_prevent_scroll',
+					'name' => __( 'Scrolling', 'popup-notices-for-woocommerce' ),
+					'premium_field' => true,
+					'desc' => __( 'Do not scroll to the notice on the page', 'popup-notices-for-woocommerce' ),
+					'desc_tip' => __( 'For notices in the cart and at the checkout that appear without a page reload.', 'popup-notices-for-woocommerce' ),
+					'default' => 'no',
+				),
+				array(
+					'type' => 'sectionend',
+					'id'   => 'ttt_pnwc_opt_scroll',
+				),
+
+			) );
+		}
+
+		/**
+		 * Get the cards of the general settings for one tab.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   string  $section
+		 *
+		 * @return array
+		 */
+		function get_general_settings_for_tab( $section ) {
+			$settings = array();
+			$tab      = '';
+			foreach ( $this->get_general_settings() as $field ) {
+				if ( isset( $field['type'] ) && 'title' === $field['type'] ) {
+					$id  = isset( $field['id'] ) ? $field['id'] : '';
+					$tab = isset( self::TABS[ $id ] ) ? self::TABS[ $id ] : '';
+				}
+				if ( $tab === $section ) {
+					$settings[] = $field;
+				}
+			}
+			return $settings;
+		}
+
+		/**
 		 * Get settings array.
 		 *
-		 * @version 1.5.6
+		 * @version 2.0.0
 		 * @since   1.0.0
 		 *
 		 * @param string $current_section Optional. Defaults to empty string.
@@ -126,513 +798,20 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		 * @return array Array of settings
 		 */
 		public function get_settings( $current_section = '' ) {
-			if ( $current_section == '' ) {
-				/**
-				 * Filter Plugin Section 1 Settings
-				 *
-				 * @since 1.0.0
-				 *
-				 * @param array $settings Array of the plugin settings
-				 */
-				$settings = apply_filters( 'ttt_pnwc_settings_general', array(
-
-					array(
-						'name'         => __( 'Pop-up Notices General Options', 'popup-notices-for-woocommerce' ),
-						'type'         => 'title',
-						'premium_info' => true,
-						//'desc' => __( 'General Options', 'popup-notices-for-woocommerce' ),
-						'desc'         => '',
-						'id'           => 'ttt_pnwc_opt_general',
-					),
-					array(
-						'type'    => 'checkbox',
-						'id'      => 'ttt_pnwc_opt_enable',
-						'name'    => __( 'Enable Plugin', 'popup-notices-for-woocommerce' ),
-						'desc'    => sprintf(
-							/* translators: %s: plugin name. */
-							__( 'Enable %s plugin', 'popup-notices-for-woocommerce' ),
-							'<strong>' . __( 'Pop-up Notices for WooCommerce', 'popup-notices-for-woocommerce' ) . '</strong>'
-						),
-						//'class'    => 'wc-enhanced-select',
-						'default' => 'yes',
-					),
-					array(
-						'name'     => __( 'Device types', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'Enable the plugin by device type.', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( 'Leave it empty to load the plugin in all device types.', 'popup-notices-for-woocommerce' ),
-						'type'     => 'multiselect',
-						'class'    => 'chosen_select',
-						'default'  => array(),
-						'options'  => array(
-							'mobile'  => __( 'Mobile', 'popup-notices-for-woocommerce' ),
-							'desktop' => __( 'Desktop', 'popup-notices-for-woocommerce' ),
-						),
-						'id'       => 'ttt_pnwc_opt_allowed_device_types',
-					),
-					array(
-						'type'     => 'checkbox',
-						'id'       => 'ttt_pnwc_opt_ajax',
-						'name'     => __( 'AJAX pop-up', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'Display Pop-up notices from AJAX requests', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( 'Notices displayed without reloading the page.', 'popup-notices-for-woocommerce' ) . '<br />' . __( 'e.g Error notices displayed on cart update or if something goes wrong in checkout.', 'popup-notices-for-woocommerce' ),
-						'default'  => 'yes',
-					),
-					array(
-						'type'    => 'checkbox',
-						'id'      => 'ttt_pnwc_opt_click_inside_close',
-						'name'    => __( 'Close on click inside', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Close popup if a button or a link is clicked inside the popup', 'popup-notices-for-woocommerce' ),
-						'default' => 'no',
-					),
-					array(
-						'type'     => 'checkbox',
-						'id'       => 'ttt_pnwc_opt_prevent_closing_if_clicking_out',
-						'name'     => __( 'Prevent closing if clicking outside', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'Prevent closing the popup when clicking on the overlay outside the popup', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => sprintf(
-							/* translators: %1$s: HTML attribute, %2$s: HTML element, %3$s: option name. */
-							__( 'If it doesn\'t work, try to remove the %1$s attribute from the %2$s div from the %3$s option.', 'popup-notices-for-woocommerce' ),
-							'<code>data-micromodal-close</code>',
-							'<code>ttt-pnwc-overlay</code>',
-							'"' . __( 'Modal template', 'popup-notices-for-woocommerce' ) . '"'
-						),
-						'default'  => 'no',
-					),
-					array(
-						'type'          => 'checkbox',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_prevent_scroll',
-						'name'          => __( 'Prevent scrolling', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Prevent scrolling when WooCommerce displays notices', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Only works for AJAX notices.', 'popup-notices-for-woocommerce' ),
-						'default'       => 'no',
-					),
-					array(
-						'type'     => 'select',
-						'id'       => 'ttt_pnwc_opt_micromodal_load_method',
-						'name'     => __( 'Micromodal loading method', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'How the micromodal library is going to be loaded.', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( 'Micromodal is the library responsible for the popups.', 'popup-notices-for-woocommerce' ),
-						'default'  => 'locally',
-						'options'  => array(
-							'externally'          => __( 'Externally from unpkg.com', 'popup-notices-for-woocommerce' ),
-							'externally_jsdelivr' => __( 'Externally from jsdelivr.com', 'popup-notices-for-woocommerce' ),
-							'locally'             => __( 'Locally', 'popup-notices-for-woocommerce' ),
-						),
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_general'
-					),
-
-					// Notice Types
-					array(
-						'name' => __( 'Notice types', 'popup-notices-for-woocommerce' ),
-						'type' => 'title',
-						'desc' => __( 'Notice types that can be displayed on Pop-ups', 'popup-notices-for-woocommerce' ),
-						'id'   => 'ttt_pnwc_opt_types',
-					),
-					array(
-						'type'    => 'checkbox',
-						'id'      => 'ttt_pnwc_opt_type_error_enable',
-						'name'    => __( 'Enable error notices', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Enable error notices', 'popup-notices-for-woocommerce' ),
-						'default' => 'yes',
-					),
-					array(
-						'type'    => 'checkbox',
-						'id'      => 'ttt_pnwc_opt_type_success_enable',
-						'name'    => __( 'Enable success notices', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Enable success notices', 'popup-notices-for-woocommerce' ),
-						'default' => 'yes',
-					),
-					array(
-						'type'    => 'checkbox',
-						'id'      => 'ttt_pnwc_opt_type_info_enable',
-						'name'    => __( 'Enable info notices', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Enable info notices', 'popup-notices-for-woocommerce' ),
-						'default' => 'yes',
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_types'
-					),
-
-					// Notice Hiding
-					array(
-						'name'            => __( 'Notice hiding', 'popup-notices-for-woocommerce' ),
-						'type'            => 'title',
-						'desc'            => __( 'Hide default WooCommerce Notices.', 'popup-notices-for-woocommerce' ),
-						'id'              => 'ttt_pnwc_opt_notice_hiding',
-					),
-					array(
-						'type'          => 'checkbox',
-						'id'            => 'ttt_pnwc_opt_hide_error_enable',
-						'name'          => __( 'Hide error notices', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Hide error notices', 'popup-notices-for-woocommerce' ),
-						'default'       => 'no',
-					),
-					array(
-						'type'          => 'checkbox',
-						'id'            => 'ttt_pnwc_opt_hide_success_enable',
-						'name'          => __( 'Hide success notices', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Hide success notices', 'popup-notices-for-woocommerce' ),
-						'default'       => 'no',
-					),
-					array(
-						'type'          => 'checkbox',
-						'id'            => 'ttt_pnwc_opt_hide_info_enable',
-						'name'          => __( 'Hide info notices', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Hide info notices', 'popup-notices-for-woocommerce' ),
-						'default'       => 'no',
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_notice_hiding'
-					),
-
-					// Auto close
-					array(
-						'name'         => __( 'Auto-close', 'popup-notices-for-woocommerce' ),
-						'type'         => 'title',
-						'premium_info' => true,
-						'desc'         => __( 'Auto-closes the popup after x seconds.', 'popup-notices-for-woocommerce' ),
-						'id'           => 'ttt_pnwc_opt_general',
-					),
-					array(
-						'type'          => 'number',
-						'id'            => 'ttt_pnwc_opt_auto_close_time',
-						'name'          => __( 'Auto-close time', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Auto-closes the popup after x seconds.', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Leave it empty to disable auto-close.', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'default'       => 'yes',
-					),
-					array(
-						'name'          => __( 'Notice types', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Only pop-ups containing at least one of the selected notice types will auto-close.', 'popup-notices-for-woocommerce' ) . '<br />' . __( 'If empty, the auto-close will work regardless of the notice type.', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'type'          => 'multiselect',
-						'class'         => 'chosen_select',
-						'options'       => array(
-							'error'   => __( 'Error', 'popup-notices-for-woocommerce' ),
-							'success' => __( 'Success', 'popup-notices-for-woocommerce' ),
-							'info'    => __( 'Info', 'popup-notices-for-woocommerce' ),
-						),
-						'id'            => 'ttt_pnwc_opt_auto_close_types',
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_autoclose'
-					),
-
-					// Restrictive Loading
-					array(
-						'name'            => __( 'Restrictive Loading', 'popup-notices-for-woocommerce' ),
-						'type'            => 'title',
-						'premium_section' => true,
-						'desc'            => __( 'Load the plugin at some specific moment or place.', 'popup-notices-for-woocommerce' ),
-						'id'              => 'ttt_pnwc_opt_restrictive_loading',
-					),
-					array(
-						'name'          => __( 'Page(s)', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Leave it empty to load the plugin in all pages', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'type'          => 'multiselect',
-						'class'         => 'chosen_select',
-						'options'       => wp_list_pluck( get_pages( array(
-							'post_status' => 'publish'
-						) ), 'post_title', 'ID' ),
-						'id'            => 'ttt_pnwc_opt_restrictive_loading_pages',
-					),
-					array(
-						'name'          => __( 'Conditional(s)', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Load the plugin if some specific condition is true, including WooCommerce conditions, like if current page is product page and so on', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'type'          => 'multiselect',
-						'class'         => 'chosen_select',
-						'options'       => apply_filters( 'ttt_pnwc_conditionals_options', array() ),
-						'id'            => 'ttt_pnwc_opt_restrictive_loading_conditionals',
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_restrictive_loading'
-					),
-
-					// AJAX Add to cart notice
-					array(
-						'name'            => __( 'AJAX add to cart notice', 'popup-notices-for-woocommerce' ),
-						'type'            => 'title',
-						'premium_section' => true,
-						'desc'            => sprintf(
-							/* translators: %s: link to the WooCommerce products settings page. */
-							__( 'By default, WooCommerce doesn\'t display the notice when a product has been <a href="%s">added to cart via AJAX on archive pages</a>.', 'popup-notices-for-woocommerce' ),
-							admin_url( 'admin.php?page=wc-settings&tab=products' )
-						) . '<br />' .
-						                     __( 'Below are the options of how you can enable and setup it.', 'popup-notices-for-woocommerce' ),
-						'id'              => 'ttt_pnwc_opt_ajax_add_to_cart_notice',
-					),
-					array(
-						'type'          => 'checkbox',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_ajax_add_to_cart_notice_enable',
-						'name'          => __( 'AJAX add to cart notice', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Display AJAX add to cart notice', 'popup-notices-for-woocommerce' ),
-						'default'       => 'no',
-					),
-					array(
-						'type'          => 'checkbox',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_smart',
-						'name'     => __( 'Notices wrapper - Smart find', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'Try to find the notices wrapper automatically', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( 'If it doesn\'t work, please disable it and use one of the options below.', 'popup-notices-for-woocommerce' ),
-						'default'  => 'yes',
-					),
-					array(
-						'type'          => 'text',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_hook',
-						'name'    => __( 'Notices wrapper - Action hook', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Add the notice wrapper manually using an action hook.', 'popup-notices-for-woocommerce' ),
-						'default' => '',
-					),
-					array(
-						'type'          => 'text',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_ajax_add_to_cart_notice_wrapper_selector',
-						'name'     => __( 'Notices wrapper - Selector', 'popup-notices-for-woocommerce' ),
-						'desc'     => __( 'Add the notice wrapper manually by specifying a DOM selector.', 'popup-notices-for-woocommerce' ),
-						'desc_tip' => sprintf(
-							/* translators: %s: CSS selector. */
-							__( 'Probably %s would be a good guess.', 'popup-notices-for-woocommerce' ),
-							'<code>' . '.woocommerce-notices-wrapper' . '</code>'
-						),
-						'default'  => '',
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_ajax_add_to_cart_notice'
-					),
-
-					// Ignore Messages
-					array(
-						'name' => __( 'Ignore messages', 'popup-notices-for-woocommerce' ),
-						'type' => 'title',
-						'desc' => __( "Messages or notices that will be ignored and will not be displayed inside the Pop-up.", 'popup-notices-for-woocommerce' ),
-						'id'   => 'ttt_pnwc_opt_ignore_msg',
-					),
-					array(
-						'name'     => __( 'Search method', 'popup-notices-for-woocommerce' ),
-						'type'     => 'select',
-						'desc'     => __( "The method used to check the message", 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( "If you only need to check part of the message use \"Partial comparison\". Use \"Full comparison\" to check the whole message.", 'popup-notices-for-woocommerce' ),
-						'id'       => 'ttt_pnwc_opt_ignore_search_method',
-						'options'  => array(
-							'partial_comparison' => __( 'Partial comparison', 'popup-notices-for-woocommerce' ),
-							'full_comparison'    => __( 'Full comparison', 'popup-notices-for-woocommerce' ),
-							'regex'              => __( 'Regular expression', 'popup-notices-for-woocommerce' ),
-						),
-						'default'  => 'partial_comparison',
-						'class'    => 'wc-enhanced-select',
-					),
-					array(
-						'type'                    => 'text',
-						'allow_raw_values'        => true,
-						'premium_multiline_field' => true,
-						'id'                      => 'ttt_pnwc_opt_ignore_msg_field',
-						'name'                    => __( 'Ignored messages', 'popup-notices-for-woocommerce' ),
-						'desc'                    => __( '"Full comparison" search method requires to add the message here exactly as it is originally, including the HTML', 'popup-notices-for-woocommerce' ),
-						'desc_tip'                => __( 'Add multiple messages on pro version. Leave it empty to disable.', 'popup-notices-for-woocommerce' ),
-						'default'                 => '<p></p>',
-						'css'                     => 'width:100%',
-					),
-					/*array(
-						'name'          => __( 'Regular expression', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'type'          => 'checkbox',
-						'desc'          => __( "Use Regular Expressions in your search", 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => sprintf( __( "If enabled, you don't need to add messages on the %s option exactly as they are originally. Only part of them is enough.", 'popup-notices-for-woocommerce' ), '<strong>Ignored messages</strong>' ),
-						'id'            => 'ttt_pnwc_opt_ignore_msg_regex',
-						'default'       => 'no'
-					),*/
-					array(
-						'name'     => __( 'Regular expression flags', 'popup-notices-for-woocommerce' ),
-						'type'     => 'text',
-						'desc'     => __( "Flags used on Regular Expression", 'popup-notices-for-woocommerce' ),
-						'desc_tip' => __( "Requires Regular expression search method", 'popup-notices-for-woocommerce' ),
-						'id'       => 'ttt_pnwc_opt_ignore_msg_regex_f',
-						'default'  => 'i'
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_ignore_msg'
-					),
-
-					// Custom style
-					array(
-						'name'            => __( 'Custom style', 'popup-notices-for-woocommerce' ),
-						'premium_section' => true,
-						'type'            => 'title',
-						'desc'            => __( 'Style the pop-up using the Customizer.', 'popup-notices-for-woocommerce' ),
-						//'desc' => sprintf( __( 'Style the pop-up using the <a href="%s">Customizer</a>', 'popup-notices-for-woocommerce' ), add_query_arg( array( 'autofocus[panel]' => 'ttt_pnwc' ), admin_url( 'customize.php' ) ) ),
-						'id'              => 'ttt_pnwc_opt_style',
-					),
-					array(
-						'type'          => 'checkbox',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_style_enabled',
-						'name'          => __( 'Enable custom style', 'popup-notices-for-woocommerce' ),
-						'desc'          => sprintf(
-							/* translators: %s: link to the Customizer. */
-							__( 'Enable pop-up custom style using the <a href="%s">Customizer</a>', 'popup-notices-for-woocommerce' ),
-							add_query_arg( array( 'autofocus[panel]' => 'ttt_pnwc' ), admin_url( 'customize.php' ) )
-						),
-						'default'       => 'yes'
-					),
-					array(
-						'type'          => 'textarea',
-						'id'            => 'ttt_pnwc_opt_modal_template',
-						'premium_field' => true,
-						'name'          => __( 'Modal template', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'HTML template reponsible for displaying the modal', 'popup-notices-for-woocommerce' ),
-						'css'           => 'min-height:223px;width:100%',
-						'default'       => $this->get_default_template(),
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_style'
-					),
-
-					// Font Awesome
-					array(
-						'name' => __( 'Font Awesome', 'popup-notices-for-woocommerce' ),
-						'desc' => __( "Font Awesome is a library responsible for presenting icons. You only need to enable it here if it's not being loaded already from some other plugin or theme.", 'popup-notices-for-woocommerce' ),
-						'type' => 'title',
-						'id'   => 'ttt_pnwc_opt_fa_opts',
-					),
-					array(
-						'name'    => __( 'Load FontAwesome', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Load FontAwesome', 'popup-notices-for-woocommerce' ),
-						'id'      => 'ttt_pnwc_opt_fa',
-						'default' => 'yes',
-						'type'    => 'checkbox',
-					),
-					array(
-						'name'    => __( 'Font Awesome source', 'popup-notices-for-woocommerce' ),
-						'desc'    => __( 'Choose whether Font Awesome is loaded from the bundled copy or from a CDN.', 'popup-notices-for-woocommerce' ),
-						'id'      => 'ttt_pnwc_opt_fa_source',
-						'default' => 'local',
-						'type'    => 'select',
-						'options' => array(
-							'local'      => __( 'Local (bundled)', 'popup-notices-for-woocommerce' ),
-							'cdn'        => __( 'CDN (Font Awesome 6.4.2)', 'popup-notices-for-woocommerce' ),
-							'cdn_latest' => __( 'CDN (latest 6.x version)', 'popup-notices-for-woocommerce' ),
-						),
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_fa_opts',
-					),
-
-					// Cookie
-					array(
-						'name'            => __( 'Cookies', 'popup-notices-for-woocommerce' ),
-						'premium_section' => true,
-						'type'            => 'title',
-						'desc'            => __( "Notices will be kept in Browser's cookies trying to prevent duplicated messages from being displayed repeatedly inside popups.", 'popup-notices-for-woocommerce' ),
-						'id'              => 'ttt_pnwc_opt_cookie',
-					),
-					array(
-						'type'          => 'checkbox',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_cookie_enabled',
-						'name'          => __( 'Enable', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( "Save messages in Browser's Cookies", 'popup-notices-for-woocommerce' ),
-						'default'       => 'no'
-					),
-					array(
-						'type'              => 'number',
-						'premium_field'     => true,
-						'id'                => 'ttt_pnwc_opt_cookie_time',
-						'name'              => __( 'Expiration time', 'popup-notices-for-woocommerce' ),
-						'desc'              => __( "Time in Hours messages will be kept in Cookies", 'popup-notices-for-woocommerce' ),
-						'default'           => 0.5,
-						'custom_attributes' => array(
-							'step' => '.01'
-						)
-					),
-					array(
-						'type'          => 'select',
-						'premium_field' => true,
-						'id'            => 'ttt_pnwc_opt_cookie_msg_origin',
-						'name'          => __( 'Message origin', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( "Type of messages that will be kept on Cookies, static or dynamic, i.e created on ajax", 'popup-notices-for-woocommerce' ),
-						'options'       => array(
-							'static'  => __( 'Static', 'popup-notices-for-woocommerce' ),
-							'dynamic' => __( 'Dynamic', 'popup-notices-for-woocommerce' ),
-							'all'     => __( 'All', 'popup-notices-for-woocommerce' ),
-						),
-						'default'       => 'static'
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_cookie'
-					),
-
-					// Sounds
-					array(
-						'name'            => __( 'Audio', 'popup-notices-for-woocommerce' ),
-						'premium_section' => true,
-						'type'            => 'title',
-						'desc'            => __( "Play sounds.", 'popup-notices-for-woocommerce' ),
-						'id'              => 'ttt_pnwc_opt_audio',
-					),
-					array(
-						'name'          => __( 'Enable', 'popup-notices-for-woocommerce' ),
-						'premium_field' => true,
-						'type'          => 'checkbox',
-						'desc'          => __( "Enable audio", 'popup-notices-for-woocommerce' ),
-						'id'            => 'ttt_pnwc_opt_audio_enable',
-						'default'       => 'no'
-					),
-					array(
-						'type'          => 'text',
-						'id'            => 'ttt_pnwc_opt_audio_opening',
-						'premium_field' => true,
-						'name'          => __( 'Opening', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Sound URL when Pop-up opens', 'popup-notices-for-woocommerce' ),
-						'default'       => ''
-					),
-					array(
-						'type'          => 'text',
-						'id'            => 'ttt_pnwc_opt_audio_closing',
-						'premium_field' => true,
-						'name'          => __( 'Closing', 'popup-notices-for-woocommerce' ),
-						'desc'          => __( 'Sound URL when Pop-up closes', 'popup-notices-for-woocommerce' ),
-						'default'       => ''
-					),
-					array(
-						'type' => 'sectionend',
-						'id'   => 'ttt_pnwc_opt_audio'
-					),
-
-				) );
-
-			} elseif ( 'compatibility' === $current_section ) {
+			if ( 'compatibility' === $current_section ) {
 				$settings = apply_filters( 'ttt_pnwc_settings_compatibility', array(
 					array(
-						'name'            => __( 'Compatibility options', 'popup-notices-for-woocommerce' ),
+						'name'            => __( 'Other plugins', 'popup-notices-for-woocommerce' ),
 						'type'            => 'title',
 						'premium_section' => true,
 						'desc'            => '',
 						'id'              => 'ttt_pnwc_compatibility_opts',
 					),
 					array(
-						'name'          => __( 'Compatibility section', 'popup-notices-for-woocommerce' ),
+						'name'          => __( 'Other plugins', 'popup-notices-for-woocommerce' ),
 						'premium_field' => true,
 						'type'          => 'checkbox',
-						'desc'          => __( 'Enable compatibility section', 'popup-notices-for-woocommerce' ),
+						'desc'          => __( 'Use the options below', 'popup-notices-for-woocommerce' ),
 						'id'            => 'ttt_pnwc_compatibility_section_enabled',
 					),
 					array(
@@ -644,7 +823,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 						'name'            => __( 'JetWooBuilder For Elementor', 'popup-notices-for-woocommerce' ),
 						'desc'            => sprintf(
 							/* translators: %s: plugin name. */
-							__( 'Compatibility with %s plugin.', 'popup-notices-for-woocommerce' ),
+							__( 'Options for the %s plugin.', 'popup-notices-for-woocommerce' ),
 							sprintf( '<a href="%s" target="_blank">%s</a>', 'https://crocoblock.com/plugins/jetwoobuilder/', __( 'JetWooBuilder For Elementor', 'popup-notices-for-woocommerce' ) )
 						),
 						'type'            => 'title',
@@ -654,8 +833,8 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 						'name'          => __( 'AJAX add to cart', 'popup-notices-for-woocommerce' ),
 						'type'          => 'checkbox',
 						'premium_field' => true,
-						'desc'          => __( 'Detect AJAX add to cart', 'popup-notices-for-woocommerce' ),
-						'desc_tip'      => __( 'Useful for the "AJAX add to cart notice" option.', 'popup-notices-for-woocommerce' ),
+						'desc'          => __( 'Show the notice when a product is added without a page reload', 'popup-notices-for-woocommerce' ),
+						'desc_tip'      => __( 'Needs the notice of "Add to cart on shop pages" on the "Added to cart" tab.', 'popup-notices-for-woocommerce' ),
 						'id'            => 'ttt_pnwc_comp_jetwoobuilder_detect_ajax_add_to_cart',
 					),
 					array(
@@ -667,7 +846,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 						'name' => __( 'YITH WooCommerce Points and Rewards', 'popup-notices-for-woocommerce' ),
 						'desc' => sprintf(
 							/* translators: %s: plugin name. */
-							__( 'Compatibility with %s plugin.', 'popup-notices-for-woocommerce' ),
+							__( 'Options for the %s plugin.', 'popup-notices-for-woocommerce' ),
 							sprintf( '<a href="%s" target="_blank">%s</a>', 'https://yithemes.com/themes/plugins/yith-woocommerce-points-and-rewards/', __( 'YITH WooCommerce Points and Rewards', 'popup-notices-for-woocommerce' ) )
 						),
 						'type' => 'title',
@@ -677,7 +856,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 						'name'          => __( 'Discount', 'popup-notices-for-woocommerce' ),
 						'type'          => 'checkbox',
 						'premium_field' => true,
-						'desc'          => __( 'Allow the discount to be applied inside the pop-up.', 'popup-notices-for-woocommerce' ),
+						'desc'          => __( 'Let customers use their points in the popup', 'popup-notices-for-woocommerce' ),
 						'id'            => 'ttt_pnwc_comp_yithpar_enable_discount_in_popup',
 					),
 					array(
@@ -685,29 +864,30 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 						'id'   => 'ttt_pnwc_comp_yithpar_opts',
 					),
 				) );
+				$settings = array_merge( $this->get_general_settings_for_tab( $current_section ), $settings );
 			} elseif ( 'messages' === $current_section ) {
 				$settings = apply_filters( 'ttt_pnwc_settings_messages', array(
 				array(
-					'name' => __( 'Messages Customization', 'popup-notices-for-woocommerce' ),
+					'name' => __( 'Change messages', 'popup-notices-for-woocommerce' ),
 					'type' => 'title',
 					'premium_info' => true,
-					'desc' => __( 'Customize WooCommerce messages modifying or adding more content after or before them.', 'popup-notices-for-woocommerce' ),
+					'desc' => __( 'Change WooCommerce messages, add content before or after them, or remove them.', 'popup-notices-for-woocommerce' ),
 					'id'   => 'ttt_pnwc_opt_message_customization',
 				),
 				array(
 					'type'    => 'checkbox',
 					'premium_field' => true,
 					'id'      => 'ttt_pnwc_opt_message_customization_enable',
-					'name'    => __( 'Customize Messages', 'popup-notices-for-woocommerce' ),
-					'desc'    => __( 'Customize Notice messages', 'popup-notices-for-woocommerce' ),
+					'name'    => __( 'Change messages', 'popup-notices-for-woocommerce' ),
+					'desc'    => __( 'Use the changed messages below', 'popup-notices-for-woocommerce' ),
 					'default' => 'no',
 				),
 				array(
 					'type'    => 'checkbox',
 					'premium_field' => true,
 					'id'      => 'ttt_pnwc_opt_message_customization_smart_content',
-					'name'    => __( 'Smart Additional Content', 'popup-notices-for-woocommerce' ),
-					'desc'    => __( 'Additional Content will be visible only inside the Popup', 'popup-notices-for-woocommerce' ),
+					'name'    => __( 'Added content', 'popup-notices-for-woocommerce' ),
+					'desc'    => __( 'Show added content only in the popup, not in the notice on the page', 'popup-notices-for-woocommerce' ),
 					'default' => 'yes',
 				),
 				array(
@@ -715,7 +895,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'premium_field' => true,
 					'id'      => 'ttt_pnwc_opt_message_customization_shortcodes',
 					'name'    => __( 'Shortcodes', 'popup-notices-for-woocommerce' ),
-					'desc'    => __( 'Allow Shortcodes on Modified HTML Content', 'popup-notices-for-woocommerce' ),
+					'desc'    => __( 'Run shortcodes in new messages and added content', 'popup-notices-for-woocommerce' ),
 					'checkboxgroup' => 'start',
 					'default' => 'yes',
 				),
@@ -724,10 +904,10 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'premium_field' => true,
 					'id'            => 'ttt_pnwc_opt_message_customization_shortcodes_original_content',
 					'name'          => __( 'Allow Shortcodes', 'popup-notices-for-woocommerce' ),
-					'desc'          => __( 'Allow Shortcodes on Original HTML Content', 'popup-notices-for-woocommerce' ),
+					'desc'          => __( 'Run shortcodes in original messages', 'popup-notices-for-woocommerce' ),
 						'desc_tip'      => sprintf(
 							/* translators: %1$s: shortcode name, %2$s: shortcode usage example. */
-							__( 'You can use the %1$s shortcode to get dynamic messages from any filter you wish. e.g. %2$s.', 'popup-notices-for-woocommerce' ),
+							__( 'The %1$s shortcode finds messages with changing parts, like a product name. For example: %2$s.', 'popup-notices-for-woocommerce' ),
 							'<code>' . '[ttt_pnwc_get_message]' . '</code>',
 							'<code>' . '[ttt_pnwc_get_message filter="wc_add_to_cart_message_html"]' . '</code>'
 						),
@@ -738,25 +918,25 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'type'    => 'checkbox',
 					'premium_field' => true,
 					'id'      => 'ttt_pnwc_opt_message_customization_gettext',
-					'name'    => __( 'Customize Translated Text', 'popup-notices-for-woocommerce' ),
-					'desc'    => __( 'Try to customize the translated text with <code>gettext</code> filter', 'popup-notices-for-woocommerce' ),
-					'desc_tip'=> __( 'Only enable it if the text you want to customize is not getting modified, as it\'s slower and does not allow HTML.', 'popup-notices-for-woocommerce' ) . '<br />' . __( 'The correct way of creating a Notice in WooCommerce is using the <code>wc_add_notice()</code> or <code>WP_Error::add()</code> functions.', 'popup-notices-for-woocommerce' ) . '<br />' . __( 'If the message you want to customize is not getting modified, probably it was not created with these functions.', 'popup-notices-for-woocommerce' ),
+					'name'    => __( 'Translated texts', 'popup-notices-for-woocommerce' ),
+					'desc'    => __( 'Also look for the message in translated texts', 'popup-notices-for-woocommerce' ),
+					'desc_tip'=> __( 'Turn it on only if a message does not change without it. It is slower and does not allow HTML.', 'popup-notices-for-woocommerce' ),
 					'default' => 'no',
 				),
 				array(
 					'type'    => 'text',
 					'premium_field' => true,
 					'id'      => 'ttt_pnwc_opt_message_customization_content_tag',
-					'name'    => __( 'Additional Content Tag', 'popup-notices-for-woocommerce' ),
-					'desc'    => __( 'Additional Content HTML tag', 'popup-notices-for-woocommerce' ),
+					'name'    => __( 'HTML tag', 'popup-notices-for-woocommerce' ),
+					'desc'    => __( 'The HTML tag around added content.', 'popup-notices-for-woocommerce' ),
 					'default' => 'div',
 				),
 				array(
 					'type'              => 'number',
 					'premium_field' => true,
 					'id'                => 'ttt_pnwc_opt_message_customization_amount',
-					'name'              => __( 'Total Messages', 'popup-notices-for-woocommerce' ),
-					'desc'              => __( 'Total number of messages you want to customize', 'popup-notices-for-woocommerce' ),
+					'name'              => __( 'Number of messages', 'popup-notices-for-woocommerce' ),
+					'desc'              => __( 'Save to see the fields of each message.', 'popup-notices-for-woocommerce' ),
 					'custom_attributes' => array( 'min' => 1 ),
 					'default'           => 1,
 				),
@@ -766,10 +946,10 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'id'   => 'ttt_pnwc_opt_message_customization'
 				),
 				array(
-					'name' => __( 'Template Variables', 'popup-notices-for-woocommerce' ),
+					'name' => __( 'Variables', 'popup-notices-for-woocommerce' ),
 					'type' => 'title',
 					'premium_info' => true,
-					'desc' => __( 'You can use some template variables on <strong>Modified HTML Content</strong> option, but some of them may only work according to the context.', 'popup-notices-for-woocommerce' ).'<br />'.$this->get_template_variables_str(),
+					'desc' => __( 'Use these in the new message or in added content. The product variables work only in messages about a product.', 'popup-notices-for-woocommerce' ).'<br />'.$this->get_template_variables_str(),
 					'id'   => 'ttt_pnwc_opt_message_variables',
 				),
 				array(
@@ -781,26 +961,26 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'name' => __( 'Examples', 'popup-notices-for-woocommerce' ),
 					'type' => 'title',
 					'premium_info' => true,
-					'desc' => __( 'Examples you can use on <strong>Original HTML Content</strong>.', 'popup-notices-for-woocommerce' ) .
+					'desc' => __( 'Examples for the original message:', 'popup-notices-for-woocommerce' ) .
 					          $this->get_examples_str( array(
 						          sprintf(
 							          /* translators: %1$s: shortcode name, %2$s: message title, %3$s: example message. */
-							          __( 'Use %1$s to modify the %2$s message (%3$s)', 'popup-notices-for-woocommerce' ),
+							          __( '%1$s finds the "%2$s" message (%3$s)', 'popup-notices-for-woocommerce' ),
 							          '<code>' . '[ttt_pnwc_get_message filter="wc_add_to_cart_message_html"]' . '</code>',
 							          '<strong>' . __( 'Add to cart', 'popup-notices-for-woocommerce' ) . '</strong>',
 							          '<strong>' .
 							          /* translators: %s: product name. */
-							          __( '%s has been added to your cart.', 'woocommerce' ) .
+							          __( '%s has been added to your cart.', 'woocommerce' ) . // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Text of WooCommerce.
 							          '</strong>'
 						          ),
 						          sprintf(
 							          /* translators: %1$s: shortcode name, %2$s: message title, %3$s: example message. */
-							          __( 'Use %1$s to modify the %2$s message (%3$s)', 'popup-notices-for-woocommerce' ),
+							          __( '%1$s finds the "%2$s" message (%3$s)', 'popup-notices-for-woocommerce' ),
 							          '<code>' . '[ttt_pnwc_get_message filter="woocommerce_cart_product_cannot_add_another_message"]' . '</code>',
 							          '<strong>' . __( 'Cannot add another', 'popup-notices-for-woocommerce' ) . '</strong>',
 							          '<strong>' .
 							          /* translators: %s: product name. */
-							          __( 'You cannot add another "%s" to your cart.', 'woocommerce' ) .
+							          __( 'You cannot add another "%s" to your cart.', 'woocommerce' ) . // phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- Text of WooCommerce.
 							          '</strong>'
 						          )
 					          ) ),
@@ -812,6 +992,9 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 					'id'   => 'ttt_pnwc_opt_message_examples'
 				) 
 				) );
+				$settings = array_merge( $this->get_general_settings_for_tab( $current_section ), $settings );
+			} elseif ( '' === $current_section || in_array( $current_section, self::TABS, true ) ) {
+				$settings = $this->get_general_settings_for_tab( $current_section );
 			} else {
 				$settings = apply_filters( "ttt_pnwc_settings_{$current_section}", array() );
 			}
@@ -834,32 +1017,241 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		}
 
 		/**
-		 * Output the settings
+		 * Is it the plugin's settings tab?
 		 *
-		 * @since 1.0
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return bool
 		 */
-		public function output() {
-
-			global $current_section;
-
-			$settings = $this->get_settings( $current_section );
-			\WC_Admin_Settings::output_fields( $settings );
+		function is_plugin_tab() {
+			return 'wc-settings' === filter_input( INPUT_GET, 'page' ) && $this->id === filter_input( INPUT_GET, 'tab' );
 		}
 
+		/**
+		 * enqueue_admin_files.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   string  $hook
+		 */
+		function enqueue_admin_files( $hook ) {
+			if ( 'woocommerce_page_wc-settings' !== $hook || ! $this->is_plugin_tab() ) {
+				return;
+			}
+			$plugin = Core::instance();
+			$file   = 'assets/css/pnwc-admin.css';
+			wp_enqueue_style( 'ttt-pnwc-admin-settings', $plugin->get_plugin_url() . $file, array(), gmdate( 'ymd-Gis', filemtime( $plugin->get_plugin_dir() . $file ) ) );
+			$file = 'assets/js/pnwc-admin-settings.js';
+			wp_enqueue_script( 'ttt-pnwc-admin-settings', $plugin->get_plugin_url() . $file, array( 'jquery' ), gmdate( 'ymd-Gis', filemtime( $plugin->get_plugin_dir() . $file ) ), true );
+		}
+
+		/**
+		 * The logo and title of the WPFactory admin menu library are not needed on this tab.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		function remove_library_title() {
+			global $wp_filter;
+			if ( empty( $wp_filter['all_admin_notices'] ) ) {
+				return;
+			}
+			foreach ( $wp_filter['all_admin_notices']->callbacks as $priority => $callbacks ) {
+				foreach ( $callbacks as $callback ) {
+					$function = $callback['function'];
+					if (
+						is_array( $function ) &&
+						is_a( $function[0], 'WPFactory\\WPFactory_Admin_Menu\\WC_Settings_Menu_Item_Swapper' ) &&
+						'add_page_title' === $function[1]
+					) {
+						remove_action( 'all_admin_notices', $function, $priority );
+					}
+				}
+			}
+		}
+
+		/**
+		 * The bar at the top: logo, name, version, links and the sections as tabs.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		function output_header() {
+			if ( ! $this->is_plugin_tab() ) {
+				return;
+			}
+			global $current_section;
+			$this->remove_library_title();
+			$plugin  = Core::instance();
+			$version = get_file_data( $plugin->plugin_info['path'], array( 'version' => 'Version' ) );
+			$version = apply_filters( 'ttt_pnwc_shown_version', $version['version'] );
+			?>
+			<?php // The last class is for the scroll script of the WPFactory admin menu library. ?>
+			<div class="pnwc-admin-header wpfam-woocommerce-layout__header">
+				<div class="pnwc-admin-header__top">
+					<img src="<?php echo esc_url( $plugin->get_plugin_url() . 'assets/images/icon.svg' ); ?>" alt="" width="40" height="40">
+					<div class="pnwc-admin-header__name">
+						<h1><?php esc_html_e( 'Popups for WooCommerce', 'popup-notices-for-woocommerce' ); ?></h1>
+						<span>
+							<?php
+							/* translators: %s: Version number. */
+							echo esc_html( sprintf( __( 'Version %s', 'popup-notices-for-woocommerce' ), $version ) );
+							?>
+						</span>
+					</div>
+					<div class="pnwc-admin-header__links">
+						<a href="<?php echo esc_url( add_query_arg( 'ttt_pnwc', 'info', home_url( '/' ) ) ); ?>" target="_blank"><?php esc_html_e( 'See an example', 'popup-notices-for-woocommerce' ); ?></a>
+						<a href="https://wpfactory.com/docs/popup-notices-added-to-cart-checkout/" target="_blank"><?php esc_html_e( 'Documentation', 'popup-notices-for-woocommerce' ); ?></a>
+						<a href="https://wpfactory.com/contact-us/" target="_blank"><?php esc_html_e( 'Support', 'popup-notices-for-woocommerce' ); ?></a>
+					</div>
+				</div>
+				<nav class="pnwc-admin-header__tabs" aria-label="<?php esc_attr_e( 'Settings sections', 'popup-notices-for-woocommerce' ); ?>">
+					<?php foreach ( $this->get_sections() as $id => $label ) : ?>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wc-settings&tab=' . $this->id . '&section=' . sanitize_title( $id ) ) ); ?>"<?php echo ( (string) $id === (string) $current_section ? ' class="current" aria-current="page"' : '' ); ?>><?php echo esc_html( $label ); ?></a>
+					<?php endforeach; ?>
+				</nav>
+			</div>
+			<?php
+		}
+
+		/**
+		 * The sections are tabs in the bar at the top.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		public function output_sections() {}
+
+		/**
+		 * get_pro_url.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return string
+		 */
+		static function get_pro_url() {
+			return 'https://wpfactory.com/item/popup-notices-for-woocommerce/';
+		}
+
+		/**
+		 * Output the settings, each group in a card.
+		 *
+		 * @version 2.0.0
+		 * @since   1.0.0
+		 */
+		public function output() {
+			global $current_section;
+			$is_free = $this->is_free();
+			$cards   = array();
+			foreach ( $this->get_settings( $current_section ) as $field ) {
+				if ( 'title' === $field['type'] || empty( $cards ) ) {
+					$cards[] = array();
+				}
+				$cards[ count( $cards ) - 1 ][] = $field;
+			}
+			echo '<div class="pnwc-admin' . ( $is_free ? ' has-pro-box' : '' ) . '"><div class="pnwc-admin-main">';
+			foreach ( $cards as $fields ) {
+				$options = array_filter( $fields, function ( $field ) {
+					return ! in_array( $field['type'], array( 'title', 'sectionend' ), true );
+				} );
+				$locked  = wp_list_filter( $options, array( 'premium_field' => true ) );
+				$is_pro  = $is_free && ( ! empty( $locked ) ? count( $locked ) === count( $options ) : ! empty( $fields[0]['premium_info'] ) );
+				echo '<div class="pnwc-admin-card' . ( $is_pro ? ' is-pro' : '' ) . '">';
+				if ( $is_pro ) {
+					$this->output_pro_head( $fields[0], ! empty( $options ) );
+					$fields[0]['title'] = '';
+					$fields[0]['name']  = '';
+					$fields[0]['desc']  = '';
+				} elseif ( $is_free ) {
+					foreach ( $locked as $key => $field ) {
+						$fields[ $key ]['desc'] = ( isset( $field['desc'] ) ? $field['desc'] : '' ) . $this->get_pro_badge();
+					}
+				}
+				\WC_Admin_Settings::output_fields( $fields );
+				echo '</div>';
+			}
+			echo '</div>';
+			if ( $is_free ) {
+				$this->output_pro_box();
+			}
+			echo '</div>';
+		}
+
+		/**
+		 * get_pro_badge.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @return string
+		 */
+		function get_pro_badge() {
+			return ' <a class="pnwc-admin-pro-badge" target="_blank" href="' . esc_url( self::get_pro_url() ) . '" title="' . esc_attr__( 'You will need Popups for WooCommerce Pro for this option.', 'popup-notices-for-woocommerce' ) . '">' . esc_html__( 'Pro', 'popup-notices-for-woocommerce' ) . '</a>';
+		}
+
+		/**
+		 * Title of a card with only Pro options.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   array  $title
+		 * @param   bool   $has_button
+		 */
+		function output_pro_head( $title, $has_button = true ) {
+			echo '<div class="pnwc-admin-pro-head"><div><h2>' . esc_html( $title['name'] ) . wp_kses_post( $this->get_pro_badge() ) . '</h2>';
+			if ( ! empty( $title['desc'] ) ) {
+				echo wp_kses_post( wpautop( $title['desc'] ) );
+			}
+			echo '</div>';
+			if ( $has_button ) {
+				echo '<a class="button" target="_blank" href="' . esc_url( self::get_pro_url() ) . '">' . esc_html__( 'Unlock with Pro', 'popup-notices-for-woocommerce' ) . '</a>';
+			}
+			echo '</div>';
+		}
+
+		/**
+		 * "Do more with Pro" box.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 */
+		function output_pro_box() {
+			$features = array(
+				__( 'Added to cart popup with photo, buttons and suggested products', 'popup-notices-for-woocommerce' ),
+				__( 'Popup for errors, corner message for the rest', 'popup-notices-for-woocommerce' ),
+				__( 'Change, extend or remove any message', 'popup-notices-for-woocommerce' ),
+				__( 'Your own colors, sizes and icons', 'popup-notices-for-woocommerce' ),
+				__( 'Close popups after some seconds', 'popup-notices-for-woocommerce' ),
+				__( 'Popups on chosen pages only', 'popup-notices-for-woocommerce' ),
+				__( 'Sounds when a popup opens or closes', 'popup-notices-for-woocommerce' ),
+			);
+			echo '<div class="pnwc-admin-card pnwc-admin-pro-box"><h2>' . esc_html__( 'Do more with Pro', 'popup-notices-for-woocommerce' ) . '</h2>' .
+				'<ul><li>' . implode( '</li><li>', array_map( 'esc_html', $features ) ) . '</li></ul>' .
+				'<a class="button button-primary" target="_blank" href="' . esc_url( self::get_pro_url() ) . '">' . esc_html__( 'Get the Pro version', 'popup-notices-for-woocommerce' ) . '</a></div>';
+		}
 
 		/**
 		 * Save settings
 		 *
-		 * @since 1.0
+		 * @version 2.0.0
+		 * @since   1.0.0
 		 */
 		public function save() {
-
 			global $current_section;
-
 			$settings = $this->get_settings( $current_section );
+			if ( $this->is_free() ) {
+				// Locked options are not sent. Saving them would turn them all off, also for a later switch to Pro.
+				$settings = array_values( array_filter( $settings, function ( $field ) {
+					return empty( $field['premium_field'] );
+				} ) );
+			}
 			\WC_Admin_Settings::save_fields( $settings );
 		}
-		
+
 		/**
 		 * get_template_variables.
 		 *
@@ -871,12 +1263,12 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		function get_template_variables() {
 			return array(
 				'product_id'          => __( 'Product ID', 'popup-notices-for-woocommerce' ),
-				'post_title'          => __( 'Post or Product title', 'popup-notices-for-woocommerce' ),
-				'cart_permalink'      => __( 'Cart permalink', 'popup-notices-for-woocommerce' ),
-				'myaccount_permalink' => __( 'My account permalink', 'popup-notices-for-woocommerce' ),
-				'shop_permalink'      => __( 'Shop permalink', 'popup-notices-for-woocommerce' ),
-				'checkout_permalink'  => __( 'Checkout permalink', 'popup-notices-for-woocommerce' ),
-				'terms_permalink'     => __( 'Terms permalink', 'popup-notices-for-woocommerce' ),
+				'post_title'          => __( 'Product name', 'popup-notices-for-woocommerce' ),
+				'cart_permalink'      => __( 'Address of the cart', 'popup-notices-for-woocommerce' ),
+				'myaccount_permalink' => __( 'Address of My account', 'popup-notices-for-woocommerce' ),
+				'shop_permalink'      => __( 'Address of the shop', 'popup-notices-for-woocommerce' ),
+				'checkout_permalink'  => __( 'Address of the checkout', 'popup-notices-for-woocommerce' ),
+				'terms_permalink'     => __( 'Address of the terms page', 'popup-notices-for-woocommerce' ),
 			);
 		}
 
@@ -888,7 +1280,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 		 *
 		 * @return string
 		 */
-		function get_template_variables_str(){
+		function get_template_variables_str() {
 			$variables = $this->get_template_variables();
 			$output = '<ul class="ttt-pnwc-list-a">';
 			foreach ($variables as $key=>$value){
@@ -897,7 +1289,7 @@ if ( ! class_exists( 'WPFactory\PNWC\Admin_Settings' ) ) {
 			$output.='</ul>';
 			return $output;
 		}
-		
+
 		/**
 		 * get_examples_str.
 		 *

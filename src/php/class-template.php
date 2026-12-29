@@ -2,7 +2,7 @@
 /**
  * Pop-up Notices for WooCommerce (TTT) - Template Class
  *
- * @version 1.1.0
+ * @version 2.0.0
  * @since   1.1.0
  * @author  WPFactory
  */
@@ -31,9 +31,36 @@ if ( ! class_exists( 'WPFactory\PNWC\Template' ) ) {
 		}
 
 		public function replace_template_variables( $template ) {
-			$template = str_replace( "{header_content}", apply_filters( 'ttt_pnwc_header_content', '<button class="ttt-pnwc-close" aria-label="Close modal" data-micromodal-close></button>' ), $template );
+			$template = str_replace( "{header_content}", apply_filters( 'ttt_pnwc_header_content', '<button type="button" class="ttt-pnwc-close" aria-label="' . esc_attr__( 'Close', 'popup-notices-for-woocommerce' ) . '" data-micromodal-close></button>' ), $template );
 			$template = str_replace( "{footer_content}", apply_filters( 'ttt_pnwc_footer_content', '' ), $template );
-			//error_log(print_r($template,true));
+			return $template;
+		}
+
+		/**
+		 * Gives the dialog a name for screen readers. Saved templates point to a title that is not there.
+		 *
+		 * @version 2.0.0
+		 * @since   2.0.0
+		 *
+		 * @param   string  $template
+		 *
+		 * @return string
+		 */
+		public function add_accessible_name( $template ) {
+			if (
+				false !== strpos( $template, 'aria-labelledby="modal-1-title"' ) &&
+				false === strpos( $template, 'id="modal-1-title"' )
+			) {
+				$template = str_replace(
+					'aria-labelledby="modal-1-title"',
+					'aria-label="' . esc_attr__( 'Shop messages', 'popup-notices-for-woocommerce' ) . '"',
+					$template
+				);
+			}
+			// Saving the template removes this attribute.
+			if ( false === strpos( $template, 'aria-modal=' ) ) {
+				$template = str_replace( 'role="dialog"', 'role="dialog" aria-modal="true"', $template );
+			}
 			return $template;
 		}
 	}

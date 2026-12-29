@@ -117,6 +117,12 @@
   outline: none;
 }
 
+/* Once the customer uses the Tab key, the focus must be visible. */
+.ttt-pnwc-modal.is-keyboard *:focus {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 .ttt-pnwc-overlay {
   position: fixed;
   top: 0;
