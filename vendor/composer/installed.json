@@ -82,17 +82,17 @@
         },
         {
             "name": "wpfactory/wpfactory-cross-selling",
-            "version": "v1.1.7",
-            "version_normalized": "1.1.7.0",
+            "version": "v1.2.4",
+            "version_normalized": "1.2.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/wpcodefactory/wpfactory-cross-selling.git",
-                "reference": "0fb1b6ddca7956b1608275dc8ff5e2e7f7bbd495"
+                "reference": "6c27a649bc5ceb2f56f973f30ada86914e519bf7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/wpcodefactory/wpfactory-cross-selling/zipball/0fb1b6ddca7956b1608275dc8ff5e2e7f7bbd495",
-                "reference": "0fb1b6ddca7956b1608275dc8ff5e2e7f7bbd495",
+                "url": "https://api.github.com/repos/wpcodefactory/wpfactory-cross-selling/zipball/6c27a649bc5ceb2f56f973f30ada86914e519bf7",
+                "reference": "6c27a649bc5ceb2f56f973f30ada86914e519bf7",
                 "shasum": ""
             },
             "require": {
@@ -102,12 +102,15 @@
                 "composer/composer": "^2.10.3",
                 "wp-cli/wp-cli-bundle": "*"
             },
-            "time": "2026-10-06T18:59:26+00:00",
+            "time": "2026-12-11T21:55:34+00:00",
             "type": "library",
             "installation-source": "dist",
             "autoload": {
                 "classmap": [
                     "src/php/"
+                ],
+                "files": [
+                    "src/php/my-plugins/loader.php"
                 ]
             },
             "scripts": {
@@ -130,7 +133,7 @@
                 ]
             },
             "support": {
-                "source": "https://github.com/wpcodefactory/wpfactory-cross-selling/tree/v1.1.7",
+                "source": "https://github.com/wpcodefactory/wpfactory-cross-selling/tree/v1.2.4",
                 "issues": "https://github.com/wpcodefactory/wpfactory-cross-selling/issues"
             },
             "install-path": "../wpfactory/wpfactory-cross-selling"

@@ -3,8 +3,8 @@ Contributors: wpcodefactory, omardabbas, karzin, anbinder, kousikmukherjeeli
 Tags: popup,notices,woocommerce,notice,modal
 Requires at least: 6.1
 Tested up to: 7.2
-Stable tag: 1.5.8
-Requires PHP: 5.6.0
+Stable tag: 2.0.0
+Requires PHP: 7.4
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -183,7 +183,7 @@ Once activated, access the plugin's settings at “WPFactory > Popups”.
 
 == Changelog ==
 
-= 2.0.0 - Not released yet =
+= 2.0.0 - 29/12/2026 =
 * New - Popups for the notices of block themes and of the Cart and Checkout blocks. Can be turned off with the "Block themes and checkout" option.
 * New - Corner messages: show notices as small messages in a corner of the screen.
 * New - Notices of other plugins and themes can open as popups, with their CSS selector.
@@ -199,7 +199,12 @@ Once activated, access the plugin's settings at “WPFactory > Popups”.
 * Dev - Micromodal and Font Awesome are always loaded from your own site. The options to load them from other servers are removed.
 * Dev - Declared compatibility with the Cart and Checkout blocks.
 * Dev - New filters: `ttt_pnwc_display_type`, `ttt_pnwc_notice_selector`.
+
+= 1.5.9 - 28/12/2026 =
+* Raised PHP minimum requirement to 7.4 in readme and plugin header, matching the current WordPress minimum.
+* Updated wpfactory-cross-selling (v1.1.7 => v1.2.4).
 * Tested up to: 7.2.
+* WC tested up to: 11.4.
 
 = 1.5.8 - 23/11/2026 =
 * WC tested up to: 11.3.
