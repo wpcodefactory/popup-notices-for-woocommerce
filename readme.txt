@@ -2,9 +2,9 @@
 Contributors: wpcodefactory, omardabbas, karzin, anbinder, kousikmukherjeeli
 Tags: popup,notices,woocommerce,notice,modal
 Requires at least: 6.1
-Tested up to: 7.1
-Stable tag: 1.5.8
-Requires PHP: 5.6.0
+Tested up to: 7.2
+Stable tag: 1.5.9
+Requires PHP: 7.4
 License: GNU General Public License v3.0
 License URI: http://www.gnu.org/licenses/gpl-3.0.html
 
@@ -164,6 +164,12 @@ Once activated, access the plugin's settings by navigating to “WooCommerce > S
 3. An example of a WooCommerce Notice info on the Popup
 
 == Changelog ==
+
+= 1.5.9 - 28/12/2026 =
+* Raised PHP minimum requirement to 7.4 in readme and plugin header, matching the current WordPress minimum.
+* Updated wpfactory-cross-selling (v1.1.7 => v1.2.4).
+* Tested up to: 7.2.
+* WC tested up to: 11.4.
 
 = 1.5.8 - 23/11/2026 =
 * WC tested up to: 11.3.
